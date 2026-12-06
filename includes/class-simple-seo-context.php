@@ -95,7 +95,7 @@ final class Simple_SEO_Context {
 			$context->is_front_page = true;
 		} elseif ( $query->is_home() ) {
 			$context->kind = self::POSTS_PAGE;
-			$page          = get_post( (int) get_option( 'page_for_posts' ) );
+			$page          = self::post_by_id( (int) get_option( 'page_for_posts' ) );
 			if ( $page instanceof WP_Post ) {
 				$context->object    = $page;
 				$context->object_id = (int) $page->ID;
@@ -182,8 +182,8 @@ final class Simple_SEO_Context {
 
 	/** The site's home page: the static front page, or the list of latest posts. */
 	public static function for_home(): self {
-		$front = 'page' === get_option( 'show_on_front' ) ? get_post( (int) get_option( 'page_on_front' ) ) : null;
-		if ( $front instanceof WP_Post ) {
+		$front = 'page' === get_option( 'show_on_front' ) ? self::post_by_id( (int) get_option( 'page_on_front' ) ) : null;
+		if ( $front ) {
 			return self::for_post( $front );
 		}
 
@@ -219,9 +219,19 @@ final class Simple_SEO_Context {
 		 * @param int    $page_id
 		 * @param string $post_type
 		 */
-		$page = get_post( (int) apply_filters( 'simple_seo_archive_page', 0, $post_type ) );
+		$page = self::post_by_id( (int) apply_filters( 'simple_seo_archive_page', 0, $post_type ) );
 
-		return $page instanceof WP_Post && 'page' === $page->post_type && 'publish' === $page->post_status ? $page : null;
+		return $page && 'page' === $page->post_type && 'publish' === $page->post_status ? $page : null;
+	}
+
+	/**
+	 * The post of an ID read from an option or a filter, where 0 means none: get_post( 0 ) would
+	 * give the global post instead — on an archive, its first post.
+	 */
+	public static function post_by_id( int $id ): ?WP_Post {
+		$post = $id > 0 ? get_post( $id ) : null;
+
+		return $post instanceof WP_Post ? $post : null;
 	}
 
 	public static function for_author( WP_User $user ): self {

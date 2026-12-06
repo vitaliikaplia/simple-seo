@@ -110,8 +110,7 @@ final class Simple_SEO_Special {
 	}
 
 	public static function render_tab(): void {
-		$front     = 'page' === get_option( 'show_on_front' ) ? get_post( (int) get_option( 'page_on_front' ) ) : null;
-		$front     = $front instanceof WP_Post ? $front : null;
+		$front     = 'page' === get_option( 'show_on_front' ) ? Simple_SEO_Context::post_by_id( (int) get_option( 'page_on_front' ) ) : null;
 		$sections  = array(
 			'home'     => array(
 				'label' => __( 'Home page', 'simple-seo' ),

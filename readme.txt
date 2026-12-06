@@ -3,7 +3,7 @@ Contributors: vitaliikaplia
 Tags: seo
 Requires at least: 7.0
 Requires PHP: 8.1
-Stable tag: 0.57.0
+Stable tag: 0.57.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,6 +19,10 @@ Simple SEO is in early development. It sets the title and the meta description o
 2. Activate Simple SEO on the Plugins screen.
 
 == Changelog ==
+
+= 0.57.1 =
+* On a site with a static front page and no posts page, the breadcrumb trail of a category is the home page and the category again, and that of a post names the post once: the first post of the category no longer stands in for the posts page, in the trail themes print and in the BreadcrumbList of the Schema graph.
+* A front page, posts page or archive page that is not picked is no page: the home page is no longer described with the fields of a post, nor an archive with those of a page.
 
 = 0.57.0 =
 * Every field that takes variables shows each of them as a chip with what it becomes on the page: the SEO title, meta description and those of social networks in the SEO block of a post and on the form of a term, bulk editing, and the templates of the Titles and Special pages tabs (with an example page: the latest post of the type, the term with most posts, an author, this month, a search). The tip of a chip names the variable and what it means; an empty field shows its template the same way, faded. A variable typed in full becomes a chip; the field still saves the template.

@@ -1080,6 +1080,20 @@ try {
 	sseo_check( 'a static front page: singular page, front page', Simple_SEO_Context::SINGULAR === $sseo_ctx->kind && $sseo_ctx->is_front_page && $sseo_p['front'] === $sseo_ctx->object_id, array( $sseo_ctx->kind, $sseo_ctx->object_id ) );
 	$sseo_ctx = Simple_SEO_Context::from_query( sseo_query( array( 'page_id' => $sseo_p['blog'] ) ) );
 	sseo_check( 'the posts page: posts_page with the page as object', Simple_SEO_Context::POSTS_PAGE === $sseo_ctx->kind && $sseo_p['blog'] === $sseo_ctx->object_id && $sseo_ctx->has_fields(), array( $sseo_ctx->kind, $sseo_ctx->object_id ) );
+	// A page not picked is 0, and get_post( 0 ) gives the global post (on an archive, its first post).
+	$sseo_saved_post = $GLOBALS['post'] ?? null;
+	$GLOBALS['post'] = get_post( $sseo_p['author_post'] );
+	update_option( 'page_on_front', 0 );
+	update_option( 'page_for_posts', 0 );
+	$sseo_ctx = Simple_SEO_Context::from_query( sseo_query( array() ) );
+	sseo_check( 'no front page and no posts page picked: the latest posts, not the global post', Simple_SEO_Context::POSTS_PAGE === $sseo_ctx->kind && null === $sseo_ctx->object && 0 === $sseo_ctx->object_id, array( $sseo_ctx->kind, $sseo_ctx->object_id ) );
+	$sseo_ctx = Simple_SEO_Context::for_home();
+	sseo_check( 'for_home() with no front page picked: the home, not the global post', Simple_SEO_Context::HOME === $sseo_ctx->kind && 0 === $sseo_ctx->object_id, array( $sseo_ctx->kind, $sseo_ctx->object_id ) );
+	$GLOBALS['post'] = get_post( $sseo_p['front'] );
+	sseo_check( 'no archive page from the filter: none, not the global page', null === Simple_SEO_Context::archive_page( 'sseo_book' ) && 0 === Simple_SEO_Context::for_post_type_archive( 'sseo_book' )->object_id );
+	$GLOBALS['post'] = $sseo_saved_post;
+	update_option( 'page_on_front', $sseo_p['front'] );
+	update_option( 'page_for_posts', $sseo_p['blog'] );
 	update_option( 'show_on_front', 'posts' );
 
 	$sseo_ctx = Simple_SEO_Context::from_query( sseo_query( array( 'p' => $sseo_p['protected'] ) ) );
@@ -2066,6 +2080,13 @@ try {
 	);
 	sseo_check( 'the tab: image pickers for the home page and protected content only', str_contains( $sseo_html, 'name="simple_seo_special[home][image]" value="' . $sseo_og . '"' ) && str_contains( $sseo_html, 'name="simple_seo_special[password][image]"' ) && ! str_contains( $sseo_html, 'simple_seo_special[404][image]' ) );
 	sseo_check( 'the tab: the static front page is named, with a link to edit it', str_contains( $sseo_html, 'is the page &quot;Front&quot;' ) && str_contains( $sseo_html, 'post=' . $sseo_p['front'] . '&#038;action=edit' ), $sseo_html );
+	update_option( 'page_on_front', 0 );
+	$sseo_saved_post = $GLOBALS['post'] ?? null;
+	$GLOBALS['post'] = get_post( $sseo_p['front'] );
+	$sseo_no_front   = sseo_capture( array( Simple_SEO_Admin::class, 'render_page' ) );
+	$GLOBALS['post'] = $sseo_saved_post;
+	update_option( 'page_on_front', $sseo_p['front'] );
+	sseo_check( 'the tab: a static front page not picked yet is not the global post', str_contains( $sseo_no_front, 'lists the latest posts' ) && ! str_contains( $sseo_no_front, 'is the page &quot;Front&quot;' ) );
 	sseo_check( 'the tab: the variables and structure buttons', str_contains( $sseo_html, 'simple-seo-variables' ) && str_contains( $sseo_html, 'data-target="simple-seo-special-password-title"' ) );
 	if ( Simple_SEO_WP_Loc::active() && count( WP_LOC_Languages::get_active_languages() ) > 1 ) {
 		sseo_check( 'with wp-loc: the language notice names the default language', str_contains( $sseo_html, 'kept for each language' ) && str_contains( $sseo_html, '<strong>' . esc_html( WP_LOC_Languages::get_display_name( WP_LOC_Languages::get_default_language() ) ) . '</strong>' ) );
@@ -3241,6 +3262,14 @@ try {
 	update_option( Simple_SEO_Breadcrumbs::OPTION, array( 'show_blog' => false, 'taxonomies' => array( 'post' => '' ) ) );
 	sseo_check( 'settings: no posts page, no categories', array( 'Home', 'Bc Post' ) === $sseo_trail( array( 'p' => $sseo_p['bc'] ) ) );
 	delete_option( Simple_SEO_Breadcrumbs::OPTION );
+	// No posts page picked (0): the global post — on a category, its first post — is no posts page.
+	update_option( 'page_for_posts', 0 );
+	$sseo_saved_post = $GLOBALS['post'] ?? null;
+	$GLOBALS['post'] = $sseo_bc;
+	sseo_check( 'no posts page picked: a category is home, then the category, not the global post', array( 'Home', 'Bc News' ) === $sseo_trail( array( 'cat' => $sseo_news ) ), $sseo_trail( array( 'cat' => $sseo_news ) ) );
+	sseo_check( 'no posts page picked: a post comes once, at the end', array( 'Home', 'Bc News', 'Bc Sport', 'Bc Post' ) === $sseo_trail( array( 'p' => $sseo_p['bc'] ) ), $sseo_trail( array( 'p' => $sseo_p['bc'] ) ) );
+	$GLOBALS['post'] = $sseo_saved_post;
+	update_option( 'page_for_posts', $sseo_p['blog'] );
 	update_option( 'show_on_front', 'posts' );
 
 	sseo_check( 'default taxonomies: categories for posts, parents for pages, the first hierarchical one for others', 'category' === Simple_SEO_Breadcrumbs::taxonomy_for( 'post' ) && '' === Simple_SEO_Breadcrumbs::taxonomy_for( 'page' ) && '' === Simple_SEO_Breadcrumbs::taxonomy_for( 'sseo_map' ) );

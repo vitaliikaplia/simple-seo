@@ -473,9 +473,9 @@ final class Simple_SEO_Breadcrumbs {
 			return null;
 		}
 
-		$page = get_post( (int) get_option( 'page_for_posts' ) );
+		$page = Simple_SEO_Context::post_by_id( (int) get_option( 'page_for_posts' ) );
 
-		return $page instanceof WP_Post && 'publish' === $page->post_status
+		return $page && 'publish' === $page->post_status
 			? self::item( Simple_SEO_Variables::plain( $page->post_title ), (string) get_permalink( $page ) )
 			: null;
 	}
