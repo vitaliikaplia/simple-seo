@@ -1536,6 +1536,69 @@ try {
 	wp_dequeue_style( 'simple-seo-admin' );
 	update_option( 'blogdescription', $sseo_tagline );
 
+	// The panel of the block editor's sidebar and before publishing: wherever the SEO block is.
+	$sseo_global_post = $GLOBALS['post'] ?? null;
+	$sseo_panel_on    = static function ( string $screen, int $post, int $user ): bool {
+		wp_dequeue_script( Simple_SEO_Editor::PANEL );
+		wp_deregister_script( Simple_SEO_Editor::PANEL );
+		wp_set_current_user( $user );
+		set_current_screen( $screen );
+		$GLOBALS['post'] = $post ? get_post( $post ) : null;
+		Simple_SEO_Editor::enqueue_panel();
+
+		return wp_script_is( Simple_SEO_Editor::PANEL, 'enqueued' );
+	};
+	sseo_check( 'the panel of the block editor: its script, with the packages of the editor, after the words it needs', has_action( 'enqueue_block_editor_assets', array( 'Simple_SEO_Editor', 'enqueue_panel' ) ) && $sseo_panel_on( 'post', $sseo_p['editor_post'], $sseo_ed ) && SIMPLE_SEO_URL . 'assets/js/editor-panel.js' === wp_scripts()->registered[ Simple_SEO_Editor::PANEL ]->src && array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-components', 'wp-data' ) === wp_scripts()->registered[ Simple_SEO_Editor::PANEL ]->deps && str_starts_with( implode( '', (array) wp_scripts()->get_data( Simple_SEO_Editor::PANEL, 'before' ) ), 'var simpleSeoPanel = {"title":"SEO",' ) && file_exists( SIMPLE_SEO_DIR . 'assets/js/editor-panel.js' ) );
+	sseo_check(
+		'the panel of the block editor: not for whoever has no SEO block, a type without SEO fields, another editor (widgets), no post',
+		! $sseo_panel_on( 'post', $sseo_p['editor_post'], $sseo_u['subscriber'] ) && ! $sseo_panel_on( 'post', $sseo_p['hidden_type'], $sseo_u['administrator'] ) && ! $sseo_panel_on( 'widgets', $sseo_p['editor_post'], $sseo_u['administrator'] ) && ! $sseo_panel_on( 'post', 0, $sseo_u['administrator'] )
+	);
+	wp_set_current_user( $sseo_ed );
+	$GLOBALS['post'] = $sseo_global_post;
+	update_option( 'blog_public', '1' );
+	delete_option( Simple_SEO_Indexing::OPTION );
+	delete_post_meta( $sseo_p['editor_post'], '_simple_seo_index' );
+	$sseo_index_of = static fn(): array => Simple_SEO_Editor::panel_data( get_post( $sseo_p['editor_post'] ) )['index'];
+	$sseo_val      = array( $sseo_index_of() );
+	update_post_meta( $sseo_p['editor_post'], '_simple_seo_index', 'noindex' );
+	$sseo_val[] = $sseo_index_of();
+	update_post_meta( $sseo_p['editor_post'], '_simple_seo_index', 'index' );
+	update_option( Simple_SEO_Indexing::OPTION, array( 'noindex' => array( 'post:post' ) ) );
+	$sseo_val[] = $sseo_index_of();
+	delete_post_meta( $sseo_p['editor_post'], '_simple_seo_index' );
+	$sseo_val[] = $sseo_index_of();
+	delete_option( Simple_SEO_Indexing::OPTION );
+	update_option( 'blog_public', '0' );
+	$sseo_val[] = $sseo_index_of();
+	update_option( 'blog_public', '1' );
+	add_filter( 'simple_seo_noindex', '__return_true' );
+	$sseo_val[] = $sseo_index_of();
+	remove_filter( 'simple_seo_noindex', '__return_true' );
+	sseo_check(
+		'the panel of the block editor: whether the page is hidden from search engines — its own choice, its type, the whole site, and as the server says it (its filter too)',
+		array(
+			array( 'own' => '', 'type' => false, 'site' => false, 'now' => false ),
+			array( 'own' => 'noindex', 'type' => false, 'site' => false, 'now' => true ),
+			array( 'own' => 'index', 'type' => true, 'site' => false, 'now' => false ),
+			array( 'own' => '', 'type' => true, 'site' => false, 'now' => true ),
+			array( 'own' => '', 'type' => false, 'site' => true, 'now' => true ),
+			array( 'own' => '', 'type' => false, 'site' => false, 'now' => true ),
+		) === $sseo_val,
+		$sseo_val
+	);
+	$sseo_val = Simple_SEO_Editor::panel_data( get_post( $sseo_p['editor_post'] ) );
+	sseo_check(
+		'the panel of the block editor: its words — the scores as in the SEO block, what to fix, a missing keyphrase, why the page is hidden, the button',
+		'SEO score: %s of 100' === $sseo_val['score'] && 'Readability: %s of 100' === $sseo_val['readability'] && 'Readability: no text to check yet' === $sseo_val['unscored'] && 'Fix first' === $sseo_val['first'] && 'Nothing to fix before publishing.' === $sseo_val['ready'] && 'Open the SEO block' === $sseo_val['open']
+			&& str_starts_with( $sseo_val['keyphrase'], 'Set a focus keyphrase in the SEO block' ) && str_starts_with( $sseo_val['calm'], 'Nothing to fix first.' )
+			&& array( 'site', 'own', 'type', 'other' ) === array_keys( $sseo_val['hidden'] ) && str_contains( $sseo_val['hidden']['site'], 'Settings → Reading' ) && str_contains( $sseo_val['hidden']['own'], 'noindex' ) && str_contains( $sseo_val['hidden']['type'], 'Indexing' ),
+		$sseo_val
+	);
+	$sseo_js = (string) file_get_contents( SIMPLE_SEO_DIR . 'assets/js/editor-panel.js' );
+	sseo_check( 'the panel of the block editor takes the analysis the SEO block shares, and sends no request of its own', str_contains( (string) file_get_contents( SIMPLE_SEO_DIR . 'assets/js/admin.js' ), "new window.CustomEvent( 'simple-seo-analysis', { detail: result } )" ) && str_contains( $sseo_js, "addEventListener( 'simple-seo-analysis'" ) && ! str_contains( $sseo_js, 'fetch(' ) && ! str_contains( $sseo_js, 'apiFetch' ) );
+	wp_dequeue_script( Simple_SEO_Editor::PANEL );
+	unset( $GLOBALS['current_screen'] );
+
 	// ------------------------------------------------------------------------------------------
 	sseo_section( 'Indexing' );
 
@@ -2407,6 +2470,7 @@ try {
 		$sseo_html
 	);
 	sseo_check( 'the panel escapes what it prints', str_contains( $sseo_html, '&quot;quoted&quot;' ) && ! str_contains( $sseo_html, '<i>' ) );
+	sseo_check( 'the panel: the analysis itself for the panel of the block editor — the scores and every check, as run() gives them', array( 'score' => $sseo_an['score'], 'rating' => $sseo_an['rating'], 'checks' => $sseo_an['checks'], 'readability' => $sseo_an['readability'] ) === ( $sseo_json['result'] ?? null ), $sseo_json['result'] ?? null );
 	$sseo_html = sseo_capture( static fn() => Simple_SEO_Editor::render_meta_box( get_post( $sseo_an_post ) ) );
 	sseo_check( 'meta box: the panel after the keyphrases', strpos( $sseo_html, 'simple-seo-analysis"' ) > strpos( $sseo_html, 'id="simple-seo-field-keyphrases"' ) && str_contains( $sseo_html, 'name="simple_seo[keyphrase]"' ) );
 	$sseo_html = sseo_capture( static fn() => Simple_SEO_Editor::render_term_fields( get_term( $sseo_cat_id ) ) );

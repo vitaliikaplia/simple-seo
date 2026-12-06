@@ -1,7 +1,8 @@
 <?php
 /**
  * SEO fields in the post editor (a meta box that works in the classic editor and in the block
- * editor) and on the term edit screen. Admin only.
+ * editor, with a short panel in the block editor's sidebar and before publishing) and on the term
+ * edit screen. Admin only.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,6 +14,9 @@ final class Simple_SEO_Editor {
 	private const NONCE_FIELD  = 'simple_seo_fields_nonce';
 	private const INPUT        = 'simple_seo';
 
+	/** The script of the panel in the block editor's sidebar and before publishing. */
+	public const PANEL = 'simple-seo-editor-panel';
+
 	/** @var array<string, string> The attribute of the variables of each object, for one render. */
 	private static array $variables = array();
 
@@ -20,15 +24,73 @@ final class Simple_SEO_Editor {
 		add_action( 'add_meta_boxes', array( self::class, 'add_meta_box' ), 10, 2 );
 		add_action( 'save_post', array( self::class, 'save_post' ), 10, 2 );
 		add_action( 'admin_init', array( self::class, 'hook_taxonomies' ) );
+		add_action( 'enqueue_block_editor_assets', array( self::class, 'enqueue_panel' ) );
 	}
 
 	/** @param mixed $post */
 	public static function add_meta_box( string $post_type, $post = null ): void {
-		if ( ! in_array( $post_type, Simple_SEO_Fields::post_types(), true ) || ! current_user_can( Simple_SEO_Access::CAP_FIELDS ) ) {
+		if ( ! self::has_box( $post_type ) ) {
 			return;
 		}
 
 		add_meta_box( 'simple-seo', __( 'SEO', 'simple-seo' ), array( self::class, 'render_meta_box' ), $post_type, 'normal', 'default' );
+	}
+
+	/** Whether the editor of this type of post shows the SEO block to the current user. */
+	private static function has_box( string $post_type ): bool {
+		return in_array( $post_type, Simple_SEO_Fields::post_types(), true ) && current_user_can( Simple_SEO_Access::CAP_FIELDS );
+	}
+
+	/**
+	 * The panel of the block editor, wherever the SEO block is: in the sidebar of the post, the
+	 * scores and what to fix first; before publishing, all that is bad. It shows the analysis of
+	 * the SEO block (assets/js/admin.js shares it), so it sends no request of its own.
+	 */
+	public static function enqueue_panel(): void {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		$post   = get_post();
+		if ( ! $screen || 'post' !== $screen->base || ! $post instanceof WP_Post || ! self::has_box( $post->post_type ) ) {
+			return;
+		}
+
+		wp_enqueue_script( self::PANEL, SIMPLE_SEO_URL . 'assets/js/editor-panel.js', array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-components', 'wp-data' ), SIMPLE_SEO_VERSION, true );
+		wp_add_inline_script( self::PANEL, 'var simpleSeoPanel = ' . wp_json_encode( self::panel_data( $post ) ) . ';', 'before' );
+	}
+
+	/**
+	 * What the panel needs: its words, and whether the page is hidden from search engines — as
+	 * saved, and the parts the panel weighs again when the choice in the SEO block changes.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function panel_data( WP_Post $post ): array {
+		$context = Simple_SEO_Context::for_post( $post );
+
+		return array(
+			'title'       => __( 'SEO', 'simple-seo' ),
+			/* translators: %s: score out of 100. */
+			'score'       => __( 'SEO score: %s of 100', 'simple-seo' ),
+			/* translators: %s: score out of 100. */
+			'readability' => __( 'Readability: %s of 100', 'simple-seo' ),
+			'unscored'    => __( 'Readability: no text to check yet', 'simple-seo' ),
+			'first'       => __( 'Fix first', 'simple-seo' ),
+			'keyphrase'   => __( 'Set a focus keyphrase in the SEO block: the analysis then looks for it on the page.', 'simple-seo' ),
+			'calm'        => __( 'Nothing to fix first. The SEO block has every check.', 'simple-seo' ),
+			'ready'       => __( 'Nothing to fix before publishing.', 'simple-seo' ),
+			'open'        => __( 'Open the SEO block', 'simple-seo' ),
+			'index'       => array(
+				'own'  => Simple_SEO_Fields::post_value( (int) $post->ID, 'index' ),
+				'type' => Simple_SEO_Indexing::slot_is_noindex( Simple_SEO_Titles::slot_for( $context ) ),
+				'site' => ! get_option( 'blog_public' ),
+				'now'  => Simple_SEO_Indexing::is_noindex( $context ),
+			),
+			'hidden'      => array(
+				'site'  => __( 'The whole site is hidden from search engines: Settings → Reading.', 'simple-seo' ),
+				'own'   => __( 'This page is hidden from search results: noindex in its SEO block.', 'simple-seo' ),
+				'type'  => __( 'Pages of this type are hidden from search results: SEO → Settings → Indexing.', 'simple-seo' ),
+				'other' => __( 'This page is hidden from search results.', 'simple-seo' ),
+			),
+		);
 	}
 
 	/** The user setting of the sections of the SEO block this user keeps open. */

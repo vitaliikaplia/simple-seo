@@ -793,6 +793,19 @@
 			drawPart( seo, result, data.score.replace( '%s', String( result.score ) ) );
 			drawPart( reading, result.readability, 'none' === result.readability.rating ? data.unscored : data.readability.replace( '%s', String( result.readability.score ) ) );
 			drawLinks( result.links );
+			share( result );
+		}
+
+		// The panel of the block editor's sidebar (editor-panel.js) shows the same analysis: the last
+		// one stays in window.simpleSeoAnalysis, and each new one is announced on the document.
+		function share( result ) {
+			window.simpleSeoAnalysis = result;
+			if ( 'function' === typeof window.CustomEvent ) {
+				document.dispatchEvent( new window.CustomEvent( 'simple-seo-analysis', { detail: result } ) );
+			}
+		}
+		if ( data.result ) {
+			share( data.result );
 		}
 
 		function send() {

@@ -240,6 +240,13 @@ final class Simple_SEO_Analysis {
 			'noLinks'     => __( 'No page to suggest: the text mentions no keyphrase or title of another page of this site that it does not link to yet.', 'simple-seo' ),
 			/* translators: %s: words of the text. */
 			'quote'       => __( '“%s”', 'simple-seo' ),
+			// The analysis itself, for the panel of the block editor's sidebar (assets/js/editor-panel.js).
+			'result'      => array(
+				'score'       => $result['score'],
+				'rating'      => $result['rating'],
+				'checks'      => $result['checks'],
+				'readability' => $result['readability'],
+			),
 		);
 
 		return sprintf(

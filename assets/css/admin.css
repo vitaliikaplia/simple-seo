@@ -248,6 +248,70 @@
 	background: #72aee6;
 }
 
+/* The panel of the block editor's sidebar and before publishing (assets/js/editor-panel.js). */
+.simple-seo-analysis.simple-seo-glance {
+	margin: 0;
+}
+
+/* The toggle of a panel makes its spans blocks: the title and its score stay on one line. */
+.simple-seo-glance-title,
+.simple-seo-glance-title .simple-seo-score {
+	display: inline-flex;
+	align-items: center;
+}
+
+.simple-seo-glance-title .simple-seo-score {
+	margin-left: 12px;
+	font-weight: 400;
+}
+
+.simple-seo-glance-title .simple-seo-score::before {
+	margin-right: 6px;
+}
+
+.simple-seo-glance .simple-seo-analysis-score {
+	margin: 0 0 8px;
+	font-size: 13px;
+}
+
+.simple-seo-glance-hidden {
+	margin: 12px 0 0;
+	padding-left: 18px;
+	text-indent: -18px;
+	color: #b32d2e;
+}
+
+.simple-seo-glance-hidden::before {
+	content: "";
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	margin-right: 8px;
+	border-radius: 50%;
+	background: #d63638;
+}
+
+.simple-seo-glance-heading {
+	margin: 12px 0 6px;
+	font-weight: 600;
+}
+
+.simple-seo-glance .simple-seo-analysis-checks {
+	margin-top: 12px;
+}
+
+.simple-seo-glance .simple-seo-glance-heading + .simple-seo-analysis-checks {
+	margin-top: 0;
+}
+
+.simple-seo-glance > .description {
+	margin: 12px 0 0;
+}
+
+.simple-seo-glance .simple-seo-glance-open {
+	margin-top: 12px;
+}
+
 /* The column of the lists of posts: the SEO and readability scores of each post as saved. */
 .fixed .column-simple_seo {
 	width: 9em;
