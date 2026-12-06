@@ -3266,15 +3266,128 @@ try {
 	unset( $_GET['tab'] );
 	wp_set_current_user( 0 );
 	sseo_check( 'the Indexing tab: the sitemap switch, on, with the link', (bool) preg_match( '/name="simple_seo_sitemaps\[enabled\]" value="1"\s+checked/', $sseo_html ) && str_contains( $sseo_html, 'href="' . home_url( '/sitemap_index.xml' ) . '"' ) && str_contains( $sseo_html, 'stays out of the XML sitemap' ) );
+	sseo_check( 'the Indexing tab: the news switch, off, without a link', (bool) preg_match( '/name="simple_seo_sitemaps\[news\]" value="0">\s*<label>\s*<input type="checkbox" name="simple_seo_sitemaps\[news\]" value="1" >/', $sseo_html ) && str_contains( $sseo_html, 'Create a Google News sitemap' ) && ! str_contains( $sseo_html, 'news-sitemap.xml' ) );
+	update_option( Simple_SEO_Sitemaps::OPTION, array( 'enabled' => true, 'news' => true ) );
+	wp_set_current_user( $sseo_u['administrator'] );
+	$_GET['tab'] = 'indexing';
+	$sseo_html   = sseo_capture( array( Simple_SEO_Admin::class, 'render_page' ) );
+	unset( $_GET['tab'] );
+	wp_set_current_user( 0 );
+	delete_option( Simple_SEO_Sitemaps::OPTION );
+	sseo_check( 'the Indexing tab: the news switch on, with the link', (bool) preg_match( '/name="simple_seo_sitemaps\[news\]" value="1"\s+checked/', $sseo_html ) && str_contains( $sseo_html, 'href="' . home_url( '/news-sitemap.xml' ) . '"' ) );
 
+	wp_schedule_single_event( time() + 60, Simple_SEO_Videos::EVENT, array( 1 ) );
 	Simple_SEO_Plugin::deactivate();
 	sseo_check( 'deactivation drops the rewrite rules for WordPress to build again', ! get_option( 'rewrite_rules' ) );
+	sseo_check( 'deactivation drops the questions to YouTube waiting', false === wp_next_scheduled( Simple_SEO_Videos::EVENT, array( 1 ) ) );
 	Simple_SEO_Plugin::activate();
 	sseo_check( 'activation builds them with the sitemap addresses', isset( get_option( 'rewrite_rules' )['^sitemap_index\.xml$'] ) );
 	delete_option( 'rewrite_rules' );
 	update_option( Simple_SEO_Plugin::VERSION_OPTION, '0.6.0' );
 	Simple_SEO_Plugin::maybe_upgrade();
 	sseo_check( 'an update builds them too (no activation hook runs then)', isset( get_option( 'rewrite_rules' )['^sitemap_index\.xml$'] ) && SIMPLE_SEO_VERSION === get_option( Simple_SEO_Plugin::VERSION_OPTION ) );
+
+	// The news sitemap.
+	sseo_check( 'news: off by default; its address the one of Yoast News SEO, Rank Math and AIOSEO', ! Simple_SEO_Sitemaps::news_enabled() && null === Simple_SEO_Sitemaps::news_entries() && null === Simple_SEO_Sitemaps::render_news() && ! str_contains( Simple_SEO_Sitemaps::render_index(), 'news-sitemap' ) && home_url( '/news-sitemap.xml' ) === Simple_SEO_Sitemaps::news_url() );
+	sseo_check( 'news sanitize: on only when the form says 1', true === Simple_SEO_Sitemaps::sanitize( array( 'news' => '1' ) )['news'] && false === Simple_SEO_Sitemaps::sanitize( array( 'news' => '0' ) )['news'] && false === Simple_SEO_Sitemaps::sanitize( array( 'news' => 'yes' ) )['news'] && false === Simple_SEO_Sitemaps::sanitize( array() )['news'] && true === Simple_SEO_Sitemaps::sanitize( array( 'news' => '1' ) )['enabled'] );
+	update_option( Simple_SEO_Sitemaps::OPTION, array( 'enabled' => false, 'news' => true ) );
+	sseo_check( 'news: only next to the XML sitemap', ! Simple_SEO_Sitemaps::news_enabled() && null === Simple_SEO_Sitemaps::render_news() );
+	update_option( Simple_SEO_Sitemaps::OPTION, array( 'enabled' => true, 'news' => true ) );
+	$sseo_ago = static fn( int $seconds ): string => get_date_from_gmt( gmdate( 'Y-m-d H:i:s', time() - $seconds ) );
+	$sseo_nw  = array(
+		'fresh'  => wp_insert_post( array( 'post_title' => 'News fresh &amp; <b>bold</b>', 'post_status' => 'publish', 'post_content' => '<img src="/wp-content/uploads/news.jpg">' ) ),
+		'edge'   => wp_insert_post( array( 'post_title' => 'News edge', 'post_status' => 'publish', 'post_date' => $sseo_ago( 2 * DAY_IN_SECONDS - HOUR_IN_SECONDS ) ) ),
+		'old'    => wp_insert_post( array( 'post_title' => 'News old', 'post_status' => 'publish', 'post_date' => $sseo_ago( 2 * DAY_IN_SECONDS + HOUR_IN_SECONDS ) ) ),
+		'hidden' => wp_insert_post( array( 'post_title' => 'News hidden', 'post_status' => 'publish' ) ),
+		'blank'  => wp_insert_post( array( 'post_title' => '', 'post_content' => 'No title', 'post_status' => 'publish' ) ),
+		'locked' => wp_insert_post( array( 'post_title' => 'News locked', 'post_status' => 'publish', 'post_password' => 'pw' ) ),
+		'page'   => wp_insert_post( array( 'post_title' => 'News page', 'post_status' => 'publish', 'post_type' => 'page' ) ),
+	);
+	update_post_meta( $sseo_nw['hidden'], '_simple_seo_index', 'noindex' );
+	$sseo_nlang = strtolower( explode( '-', str_replace( '_', '-', (string) ( Simple_SEO_WP_Loc::languages()[ Simple_SEO_WP_Loc::current_language() ] ?? get_bloginfo( 'language' ) ) ) )[0] );
+	$sseo_ne    = Simple_SEO_Sitemaps::news_entries();
+	$sseo_nl    = $sseo_locs( $sseo_ne );
+	$sseo_dates = array_column( (array) $sseo_ne, 'date' );
+	$sseo_order = $sseo_dates;
+	rsort( $sseo_order );
+	sseo_check( 'news: the posts of the last two days a sitemap lists, newest first; not older, hidden, untitled or locked posts, nor pages', get_permalink( $sseo_nw['fresh'] ) === ( $sseo_nl[0] ?? '' ) && in_array( get_permalink( $sseo_nw['edge'] ), $sseo_nl, true ) && ! array_intersect( array_map( 'get_permalink', array( $sseo_nw['old'], $sseo_nw['hidden'], $sseo_nw['blank'], $sseo_nw['locked'], $sseo_nw['page'] ) ), $sseo_nl ) && $sseo_order === $sseo_dates, $sseo_nl );
+	sseo_check( 'news: an article with the publication (the site\'s name in Schema), its language, the date in W3C, the plain title and its images', array( 'loc' => get_permalink( $sseo_nw['fresh'] ), 'publication' => Simple_SEO_Schema::site_name(), 'language' => $sseo_nlang, 'date' => get_post_time( 'c', true, $sseo_nw['fresh'] ), 'title' => 'News fresh & bold', 'images' => array( home_url( '/wp-content/uploads/news.jpg' ) ) ) === ( $sseo_ne[0] ?? null ), $sseo_ne[0] ?? null );
+	update_option( Simple_SEO_Schema::NAMES, array( 'site_name' => 'The Daily Test' ) );
+	$sseo_ne = Simple_SEO_Sitemaps::news_entries();
+	delete_option( Simple_SEO_Schema::NAMES );
+	sseo_check( 'news: the publication is named as the site in Schema → Names', 'The Daily Test' === ( $sseo_ne[0]['publication'] ?? '' ) && 'The Daily Test' !== get_option( 'blogname' ) );
+	$sseo_xml = (string) Simple_SEO_Sitemaps::render_news();
+	sseo_check( 'news XML: well-formed, styled, the news and image namespaces, the title escaped', false !== simplexml_load_string( $sseo_xml ) && str_contains( $sseo_xml, '<?xml-stylesheet type="text/css" href="' . home_url( '/sitemap.css?ver=' . SIMPLE_SEO_VERSION ) . '"?>' ) && str_contains( $sseo_xml, '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' ) && str_contains( $sseo_xml, "<loc>" . get_permalink( $sseo_nw['fresh'] ) . "</loc>\n\t\t<news:news>\n\t\t\t<news:publication>\n\t\t\t\t<news:name>" . esc_xml( Simple_SEO_Schema::site_name() ) . "</news:name>\n\t\t\t\t<news:language>" . $sseo_nlang . "</news:language>\n\t\t\t</news:publication>\n\t\t\t<news:publication_date>" . get_post_time( 'c', true, $sseo_nw['fresh'] ) . "</news:publication_date>\n\t\t\t<news:title>News fresh &amp; bold</news:title>\n\t\t</news:news>\n\t\t<image:image>\n\t\t\t<image:loc>" . home_url( '/wp-content/uploads/news.jpg' ) . '</image:loc>' ), $sseo_xml );
+	$sseo_xml = Simple_SEO_Sitemaps::render_index();
+	sseo_check( 'news: the index lists it after the other sitemaps, as new as its newest article', (bool) preg_match( '#<loc>' . preg_quote( home_url( '/news-sitemap.xml' ), '#' ) . '</loc>\s*<lastmod>(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00)</lastmod>#', $sseo_xml, $sseo_match ) && $sseo_match[1] >= get_post_time( 'c', true, $sseo_nw['fresh'] ) && strpos( $sseo_xml, 'news-sitemap.xml' ) > strrpos( $sseo_xml, home_url( '/post-sitemap.xml' ) ), $sseo_xml );
+	add_filter( 'simple_seo_news_sitemap_post_types', $sseo_nt = static fn(): array => array( 'page', 'nope', 7, 'page' ) );
+	$sseo_types = Simple_SEO_Sitemaps::news_types();
+	$sseo_nl    = $sseo_locs( Simple_SEO_Sitemaps::news_entries() );
+	remove_filter( 'simple_seo_news_sitemap_post_types', $sseo_nt );
+	sseo_check( 'news: other post types through a filter, each once, unknown ones left out', array( 'page' ) === $sseo_types && in_array( get_permalink( $sseo_nw['page'] ), $sseo_nl, true ) && ! in_array( get_permalink( $sseo_nw['fresh'] ), $sseo_nl, true ), array( $sseo_types, $sseo_nl ) );
+	add_filter( 'simple_seo_news_sitemap_post_types', '__return_empty_array' );
+	$sseo_none = array( Simple_SEO_Sitemaps::news_entries(), Simple_SEO_Sitemaps::render_news(), str_contains( Simple_SEO_Sitemaps::render_index(), 'news-sitemap' ) );
+	remove_filter( 'simple_seo_news_sitemap_post_types', '__return_empty_array' );
+	sseo_check( 'news: without post types no news sitemap, nor in the index', array( null, null, false ) === $sseo_none );
+	add_filter( 'simple_seo_news_sitemap_entry', $sseo_nf = static fn( $entry, WP_Post $post ) => $post->ID === $sseo_nw['edge'] ? null : ( $post->ID === $sseo_nw['fresh'] ? array_merge( $entry, array( 'title' => 'Changed', 'images' => array( 'javascript:x', 'https://cdn.test/a.png', 5 ), 'language' => 3 ) ) : $entry ), 10, 2 );
+	$sseo_ne = array_column( (array) Simple_SEO_Sitemaps::news_entries(), null, 'loc' );
+	remove_filter( 'simple_seo_news_sitemap_entry', $sseo_nf, 10 );
+	sseo_check( 'news: a filter changes an article or leaves it out; only http(s) images and strings stay', 'Changed' === ( $sseo_ne[ get_permalink( $sseo_nw['fresh'] ) ]['title'] ?? '' ) && array( 'https://cdn.test/a.png' ) === ( $sseo_ne[ get_permalink( $sseo_nw['fresh'] ) ]['images'] ?? null ) && '' === ( $sseo_ne[ get_permalink( $sseo_nw['fresh'] ) ]['language'] ?? null ) && ! isset( $sseo_ne[ get_permalink( $sseo_nw['edge'] ) ] ), array_keys( $sseo_ne ) );
+	add_filter( 'simple_seo_news_sitemap_entry', $sseo_nf = static fn( $entry, WP_Post $post ) => $post->ID === $sseo_nw['fresh'] ? array_merge( $entry, array( 'title' => '' ) ) : ( $post->ID === $sseo_nw['edge'] ? (object) $entry : $entry ), 10, 2 );
+	$sseo_nl = $sseo_locs( Simple_SEO_Sitemaps::news_entries() );
+	remove_filter( 'simple_seo_news_sitemap_entry', $sseo_nf, 10 );
+	sseo_check( 'news: no article without a title, nor from a filter that returns no array', ! in_array( get_permalink( $sseo_nw['fresh'] ), $sseo_nl, true ) && ! in_array( get_permalink( $sseo_nw['edge'] ), $sseo_nl, true ), $sseo_nl );
+	add_filter( 'simple_seo_sitemap_exclude', $sseo_nx = static fn( array $ids, string $kind ): array => 'post' === $kind ? array( $sseo_nw['fresh'] ) : $ids, 10, 2 );
+	$sseo_nl = $sseo_locs( Simple_SEO_Sitemaps::news_entries() );
+	remove_filter( 'simple_seo_sitemap_exclude', $sseo_nx, 10 );
+	sseo_check( 'news: what the sitemaps leave out on request stays out', ! in_array( get_permalink( $sseo_nw['fresh'] ), $sseo_nl, true ) && in_array( get_permalink( $sseo_nw['edge'] ), $sseo_nl, true ) );
+	update_post_meta( $sseo_nw['edge'], Simple_SEO_Fields::meta_key( 'canonical' ), 'https://example.com/elsewhere/' );
+	$sseo_nseen = array();
+	add_filter(
+		'simple_seo_news_sitemap_entry',
+		$sseo_nf = static function ( $entry, WP_Post $post ) use ( &$sseo_nseen ) {
+			$sseo_nseen[] = $post->ID;
+			return $entry;
+		},
+		10,
+		2
+	);
+	$sseo_nl = $sseo_locs( Simple_SEO_Sitemaps::news_entries() );
+	remove_filter( 'simple_seo_news_sitemap_entry', $sseo_nf, 10 );
+	delete_post_meta( $sseo_nw['edge'], Simple_SEO_Fields::meta_key( 'canonical' ) );
+	sseo_check( 'news: a post whose canonical address is another page is no article, and the filter does not see it', ! in_array( get_permalink( $sseo_nw['edge'] ), $sseo_nl, true ) && ! in_array( $sseo_nw['edge'], $sseo_nseen, true ) && in_array( $sseo_nw['fresh'], $sseo_nseen, true ), array( $sseo_nl, $sseo_nseen ) );
+	add_filter( 'simple_seo_news_sitemap_entry', $sseo_nf = static fn( $entry ) => array_merge( $entry, array( 'language' => 'x&y' ) ) );
+	$sseo_xml = (string) Simple_SEO_Sitemaps::render_news();
+	remove_filter( 'simple_seo_news_sitemap_entry', $sseo_nf );
+	sseo_check( 'news XML: the language of each article, escaped', str_contains( $sseo_xml, '<news:language>x&amp;y</news:language>' ) && ! str_contains( $sseo_xml, '<news:language>' . $sseo_nlang . '</news:language>' ) );
+	$sseo_nall = get_posts( array( 'post_type' => 'post', 'post_status' => 'any', 'fields' => 'ids', 'numberposts' => -1, 'suppress_filters' => true ) );
+	add_filter( 'simple_seo_sitemap_exclude', $sseo_nx = static fn( array $ids, string $kind ): array => 'post' === $kind ? array_values( array_diff( $sseo_nall, array( $sseo_nw['old'] ) ) ) : $ids, 10, 2 );
+	$sseo_ne  = Simple_SEO_Sitemaps::news_entries();
+	$sseo_xml = Simple_SEO_Sitemaps::render_index();
+	remove_filter( 'simple_seo_sitemap_exclude', $sseo_nx, 10 );
+	sseo_check( 'news: no article of the last two days: the index lists it without a date, an older post gives none', array() === $sseo_ne && (bool) preg_match( '#<loc>' . preg_quote( Simple_SEO_Sitemaps::news_url(), '#' ) . '</loc>\s*</sitemap>#', $sseo_xml ), $sseo_xml );
+	if ( ! Simple_SEO_WP_Loc::languages() ) {
+		$sseo_langs = array();
+		foreach ( array( 'zh_TW', 'zh_HK', 'zh_CN', 'pt_BR', 'uk' ) as $sseo_locale ) {
+			$sseo_lf = static fn(): string => $sseo_locale;
+			add_filter( 'determine_locale', $sseo_lf );
+			$sseo_langs[] = Simple_SEO_Sitemaps::news_entries()[0]['language'] ?? '';
+			remove_filter( 'determine_locale', $sseo_lf );
+		}
+		sseo_check( 'news: the language as Google News wants it: the ISO 639 code, zh-tw or zh-cn for Chinese', array( 'zh-tw', 'zh-tw', 'zh-cn', 'pt', 'uk' ) === $sseo_langs, $sseo_langs );
+	}
+	$sseo_css = Simple_SEO_Sitemaps::render_stylesheet();
+	sseo_check( 'news: the stylesheet shows the title and the date of an article', str_contains( $sseo_css, '@namespace news url(http://www.google.com/schemas/sitemap-news/0.9);' ) && str_contains( $sseo_css, 'news|publication_date::before { content: "Published:" " "; }' ) && str_contains( $sseo_css, 'news|publication { display: none; }' ) );
+	register_post_type( 'news', array( 'public' => true, 'label' => 'News' ) );
+	Simple_SEO_Fields::flush_types();
+	$sseo_nu = array( Simple_SEO_Sitemaps::news_url(), Simple_SEO_Sitemaps::kind_of( 'news' ) );
+	unregister_post_type( 'news' );
+	Simple_SEO_Fields::flush_types();
+	sseo_check( 'news: a post type named news keeps news-sitemap.xml, the news go to sitemap-news.xml', array( home_url( '/sitemap-news.xml' ), 'post' ) === $sseo_nu && 'index.php?simple_seo_sitemap=__news' === ( $GLOBALS['wp_rewrite']->extra_rules_top['^sitemap-news\.xml$'] ?? '' ) && home_url( '/news-sitemap.xml' ) === Simple_SEO_Sitemaps::news_url(), $sseo_nu );
+	foreach ( $sseo_nw as $sseo_id ) {
+		wp_delete_post( $sseo_id, true );
+	}
+	delete_option( Simple_SEO_Sitemaps::OPTION );
 
 	if ( Simple_SEO_WP_Loc::languages() ) {
 		Simple_SEO_WP_Loc::flush();
@@ -3344,6 +3457,24 @@ try {
 		$sseo_c   = Simple_SEO_WP_Loc::current_language();
 		do_action( 'wpml_switch_language', $sseo_d );
 		sseo_check( 'wp-loc: a request in the other language gets its sitemap; the index stays at the default address', isset( $sseo_e[ $sseo_u_o ] ) && ! isset( $sseo_e[ $sseo_u_d ] ) && $sseo_o === $sseo_c && home_url( '/sitemap_index.xml' ) === $sseo_idx, $sseo_idx );
+
+		update_option( Simple_SEO_Sitemaps::OPTION, array( 'enabled' => true, 'news' => true ) );
+		update_option( Simple_SEO_Schema::NAMES . '_' . $sseo_o, array( 'site_name' => 'Other paper' ) );
+		Simple_SEO_Settings::flush();
+		$sseo_nd  = array_column( (array) Simple_SEO_Sitemaps::news_entries( $sseo_d ), null, 'loc' );
+		$sseo_no  = array_column( (array) Simple_SEO_Sitemaps::news_entries( $sseo_o ), null, 'loc' );
+		$sseo_xml = Simple_SEO_Sitemaps::render_index();
+		$sseo_nx  = (string) Simple_SEO_Sitemaps::render_news( $sseo_o );
+		delete_option( Simple_SEO_Schema::NAMES . '_' . $sseo_o );
+		delete_option( Simple_SEO_Sitemaps::OPTION );
+		Simple_SEO_Settings::flush();
+		sseo_check( 'wp-loc news: each language its own articles, under its prefix', isset( $sseo_nd[ $sseo_u_d ], $sseo_no[ $sseo_u_o ] ) && ! isset( $sseo_nd[ $sseo_u_o ] ) && ! isset( $sseo_no[ $sseo_u_d ] ) && ! array_filter( array_keys( $sseo_no ), static fn( string $loc ): bool => ! str_contains( $loc, $sseo_prefix ) ), array( array_keys( $sseo_nd ), array_keys( $sseo_no ) ) );
+		sseo_check( 'wp-loc news: the language of each from its hreflang, the publication named in that language', strtolower( explode( '-', $sseo_hl[ $sseo_o ] )[0] ) === ( $sseo_no[ $sseo_u_o ]['language'] ?? '' ) && strtolower( explode( '-', $sseo_hl[ $sseo_d ] )[0] ) === ( $sseo_nd[ $sseo_u_d ]['language'] ?? '' ) && 'Other paper' === ( $sseo_no[ $sseo_u_o ]['publication'] ?? '' ) && 'Other paper' !== ( $sseo_nd[ $sseo_u_d ]['publication'] ?? '' ), array( $sseo_no[ $sseo_u_o ] ?? null, $sseo_nd[ $sseo_u_d ] ?? null ) );
+		add_filter( 'simple_seo_news_sitemap_post_types', $sseo_nt = static fn(): array => array( 'post', 'sseo_map' ) );
+		$sseo_types = array( Simple_SEO_Sitemaps::news_types( $sseo_d ), Simple_SEO_Sitemaps::news_types( $sseo_o ) );
+		remove_filter( 'simple_seo_news_sitemap_post_types', $sseo_nt );
+		sseo_check( 'wp-loc news: a type wp-loc does not translate gives news in the default language only', array( array( 'post', 'sseo_map' ), array( 'post' ) ) === $sseo_types, $sseo_types );
+		sseo_check( 'wp-loc news: the index lists the news sitemap of each language; each takes the stylesheet of its language', str_contains( $sseo_xml, '<loc>' . home_url( '/news-sitemap.xml' ) . '</loc>' ) && str_contains( $sseo_xml, '<loc>' . home_url( $sseo_prefix . 'news-sitemap.xml' ) . '</loc>' ) && str_contains( $sseo_nx, 'href="' . home_url( $sseo_prefix . 'sitemap.css?ver=' . SIMPLE_SEO_VERSION ) . '"' ), $sseo_xml );
 
 		$sseo_hreflang = static fn( string $code, string $slug ): string => 'en-US' === $code ? 'en' : $code;
 		add_filter( 'wp_loc_hreflang_code', $sseo_hreflang, 10, 2 );
@@ -3610,11 +3741,11 @@ try {
 		return array() === array_diff( $refs, $ids );
 	};
 
-	sseo_check( 'the defaults: Auto, an organization, breadcrumbs in the graph', array( 'mode' => 'auto', 'represents' => 'organization', 'person' => 0, 'logo' => 0, 'profiles' => array(), 'breadcrumbs' => true, 'page_types' => array(), 'article_types' => array() ) === Simple_SEO_Settings::get( Simple_SEO_Schema::OPTION ) );
+	sseo_check( 'the defaults: Auto, an organization, breadcrumbs in the graph', array( 'mode' => 'auto', 'represents' => 'organization', 'person' => 0, 'logo' => 0, 'profiles' => array(), 'breadcrumbs' => true, 'youtube' => false, 'page_types' => array(), 'article_types' => array() ) === Simple_SEO_Settings::get( Simple_SEO_Schema::OPTION ) );
 	sseo_check( 'the names are kept per language, the rest is common', in_array( Simple_SEO_Schema::NAMES, Simple_SEO_Settings::localized(), true ) && ! in_array( Simple_SEO_Schema::OPTION, Simple_SEO_Settings::localized(), true ) );
 	sseo_check( 'the graph is printed after the head tags, both at priority 1', 1 === has_action( 'wp_head', array( Simple_SEO_Schema::class, 'output' ) ) && array_search( 'Simple_SEO_Head::output', array_keys( $GLOBALS['wp_filter']['wp_head']->callbacks[1] ), true ) < array_search( 'Simple_SEO_Schema::output', array_keys( $GLOBALS['wp_filter']['wp_head']->callbacks[1] ), true ) );
 	$sseo_clean = Simple_SEO_Schema::sanitize( array( 'mode' => 'never', 'represents' => 'robot', 'person' => 99999999, 'logo' => $sseo_pdf, 'profiles' => "https://a.test/x\n javascript:alert(1)\r\nftp://b.test/\nnot a link\nhttp://not%20a%20link\nhttps://localhost/x\nsee https://f.test/me\nhttps://user@g.test/\nwww.d.test\nhttps://\nhttps://e.test/a b\nhttps://приклад.укр/сторінка\nhttps://a.test/x\n\n  https://c.test/y?z=1 ", 'breadcrumbs' => '0' ) );
-	sseo_check( 'sanitize: an unknown mode or kind falls back, no such user, a PDF is no logo, profiles whole http(s) addresses once each, breadcrumbs off', array( 'mode' => 'auto', 'represents' => 'organization', 'person' => 0, 'logo' => 0, 'profiles' => array( 'https://a.test/x', 'https://приклад.укр/сторінка', 'https://c.test/y?z=1' ), 'breadcrumbs' => false, 'page_types' => array(), 'article_types' => array() ) === $sseo_clean, $sseo_clean );
+	sseo_check( 'sanitize: an unknown mode or kind falls back, no such user, a PDF is no logo, profiles whole http(s) addresses once each, breadcrumbs off', array( 'mode' => 'auto', 'represents' => 'organization', 'person' => 0, 'logo' => 0, 'profiles' => array( 'https://a.test/x', 'https://приклад.укр/сторінка', 'https://c.test/y?z=1' ), 'breadcrumbs' => false, 'youtube' => false, 'page_types' => array(), 'article_types' => array() ) === $sseo_clean, $sseo_clean );
 	$sseo_clean = Simple_SEO_Schema::sanitize( array( 'mode' => 'always', 'represents' => 'person', 'person' => (string) $sseo_au, 'logo' => (string) $sseo_og, 'profiles' => array_map( static fn( int $n ): string => 'https://p.test/' . $n, range( 1, 25 ) ) ) );
 	sseo_check( 'sanitize: a user and an image as IDs, twenty profiles at most, breadcrumbs on unless switched off', 'always' === $sseo_clean['mode'] && 'person' === $sseo_clean['represents'] && $sseo_au === $sseo_clean['person'] && $sseo_og === $sseo_clean['logo'] && 20 === count( $sseo_clean['profiles'] ) && 'https://p.test/20' === end( $sseo_clean['profiles'] ) && true === $sseo_clean['breadcrumbs'], $sseo_clean );
 	$sseo_clean = Simple_SEO_Schema::sanitize_names( array( 'name' => ' <b>Acme</b> Ltd ', 'alternate' => str_repeat( 'я', 250 ), 'site_name' => array( 'no' ), 'bogus' => 'x' ) );
@@ -4057,6 +4188,250 @@ try {
 	delete_post_meta( $sseo['posts']['sc_faq'], Simple_SEO_Fields::meta_key( 'schema_custom' ) );
 	sseo_check( 'the editor: a code box with the JSON as typed, the types of its nodes, or what is wrong', str_contains( $sseo_html, '<textarea id="simple-seo-field-schema_custom" name="simple_seo[schema_custom]" rows="8" class="large-text code" spellcheck="false">[{&quot;@type&quot;:&quot;Event&quot;}' ) && str_contains( $sseo_html, 'Now: nodes of the graph: Event; Product, Thing' ) && str_contains( $sseo_html_bad, 'Now: Not valid JSON: Syntax error.' ), $sseo_html_bad );
 
+	// The YouTube videos of a post.
+	sseo_check( 'videos: off by default; the background job and the check after saving are hooked', ! Simple_SEO_Videos::enabled() && 10 === has_action( Simple_SEO_Videos::EVENT, array( Simple_SEO_Videos::class, 'fetch' ) ) && 10 === has_action( 'wp_after_insert_post', array( Simple_SEO_Videos::class, 'saved' ) ) );
+	sseo_check( 'videos sanitize: on only when the form says 1', true === Simple_SEO_Schema::sanitize( array( 'youtube' => '1' ) )['youtube'] && false === Simple_SEO_Schema::sanitize( array( 'youtube' => '0' ) )['youtube'] && false === Simple_SEO_Schema::sanitize( array( 'youtube' => 'yes' ) )['youtube'] && false === Simple_SEO_Schema::sanitize( array() )['youtube'] );
+	$sseo_yt_ids = array(
+		'https://www.youtube.com/watch?v=AAAAAAAAAAA'                     => 'AAAAAAAAAAA',
+		'https://m.youtube.com/watch?feature=share&amp;v=BBBBBBBBBBB&t=1' => 'BBBBBBBBBBB',
+		'https://youtu.be/CCCCCCCCCCC?si=x'                               => 'CCCCCCCCCCC',
+		'//www.youtube-nocookie.com/embed/DDDDDDDDDDD?rel=0'              => 'DDDDDDDDDDD',
+		'https://youtube.com/shorts/EEEEEEEEEEE'                          => 'EEEEEEEEEEE',
+		'https://www.youtube.com/live/FFFFFFFFFFF'                        => 'FFFFFFFFFFF',
+		'http://music.youtube.com/watch/?v=GG-_GGGGGGG'                   => 'GG-_GGGGGGG',
+		'youtube.com/v/HHHHHHHHHHH'                                       => 'HHHHHHHHHHH',
+		'IIIIIIIIIII'                                                     => 'IIIIIIIIIII',
+		'https://www.youtube.com/embed/videoseries?list=PL1'              => '',
+		'https://www.youtube.com/embed/live_stream?channel=UC1'           => '',
+		'https://www.youtube.com/watch?v=SHORTID'                         => '',
+		'https://www.youtube.com/watch?v=AAAAAAAAAAAA'                    => '',
+		'https://www.youtube.com/watch?x=1'                               => '',
+		'https://vimeo.com/123456789'                                     => '',
+		'https://example.com/watch?v=AAAAAAAAAAA'                         => '',
+		'IIIIIIIIIII and more'                                            => '',
+	);
+	$sseo_got = array_map( array( Simple_SEO_Videos::class, 'id_of' ), array_map( 'strval', array_keys( $sseo_yt_ids ) ) );
+	sseo_check( 'videos: the ID from every kind of YouTube address, or alone; nothing from a playlist, a live channel or another site', array_values( $sseo_yt_ids ) === $sseo_got, array_combine( array_keys( $sseo_yt_ids ), $sseo_got ) );
+
+	$sseo_yt_text = implode(
+		"\n",
+		array(
+			'<!-- wp:embed {"url":"https://www.youtube.com/watch?v=AAAAAAAAAAA","type":"video","providerNameSlug":"youtube"} -->',
+			'<figure class="wp-block-embed"><div class="wp-block-embed__wrapper">',
+			'https://www.youtube.com/watch?v=AAAAAAAAAAA',
+			'</div></figure>',
+			'<!-- /wp:embed -->',
+			'<!-- wp:builder/video {"url":"https://youtu.be/BBBBBBBBBBB"} /-->',
+			'<!-- wp:builder/video {"source":"vimeo","url":"https://youtu.be/XXXXXXXXXXX"} /-->',
+			'<!-- wp:paragraph --><p>A link: <a href="https://youtu.be/YYYYYYYYYYY">https://youtu.be/YYYYYYYYYYY</a> and https://youtu.be/ZZZZZZZZZZZ in a sentence.</p><!-- /wp:paragraph -->',
+			'<p><a href="https://youtu.be/WWWWWWWWWWW">https://youtu.be/WWWWWWWWWWW</a></p>',
+			'<p><iframe width="560" src="https://www.youtube-nocookie.com/embed/CCCCCCCCCCC?rel=0"></iframe></p>',
+			'<p class="x">https://youtu.be/DDDDDDDDDDD</p>',
+			'  https://youtube.com/shorts/EEEEEEEEEEE  ',
+			'[embed width="600"]https://www.youtube.com/watch?v=FFFFFFFFFFF[/embed]',
+			'<!-- wp:core-embed/youtube {"url":"https://youtu.be/GGGGGGGGGGG"} -->',
+			'https://youtu.be/AAAAAAAAAAA',
+			'<iframe src="https://www.youtube.com/embed/videoseries?list=PL1"></iframe>',
+			'<!-- wp:embed {"url":"https://vimeo.com/123"} -->',
+		)
+	);
+	kses_remove_filters(); // Block comments with JSON and iframes, as an administrator saves them.
+	$sseo['posts']['yt'] = (int) wp_insert_post( array( 'post_title' => 'Yt Post', 'post_content' => $sseo_yt_text, 'post_status' => 'publish', 'post_author' => $sseo_au ) );
+	kses_init();
+	$sseo_yt_post = static fn(): WP_Post => get_post( $sseo['posts']['yt'] );
+	$sseo_yt_all  = array( 'AAAAAAAAAAA', 'BBBBBBBBBBB', 'CCCCCCCCCCC', 'DDDDDDDDDDD', 'EEEEEEEEEEE', 'FFFFFFFFFFF', 'GGGGGGGGGGG' );
+	sseo_check( 'videos in the text: embed blocks, Builder\'s video block (YouTube only), an iframe, an address alone on its line or paragraph, [embed]; not a link, not a playlist; each once, in order', $sseo_yt_all === Simple_SEO_Videos::ids( $sseo_yt_post() ), Simple_SEO_Videos::ids( $sseo_yt_post() ) );
+	$sseo_yt_bare = static fn( string $content ): WP_Post => new WP_Post( (object) array( 'ID' => 0, 'post_content' => $content ) );
+	sseo_check( 'videos: an embed block with its address in its attributes alone; a number there is no video', array( 'QQQQQQQQQQQ' ) === Simple_SEO_Videos::ids( $sseo_yt_bare( '<!-- wp:embed {"url":12345678901} /-->' . "\n" . '<!-- wp:embed {"url":"https://youtu.be/QQQQQQQQQQQ","providerNameSlug":"youtube"} /-->' ) ) );
+	sseo_check( 'videos switched off: nothing asked after saving', false === wp_next_scheduled( Simple_SEO_Videos::EVENT, array( $sseo['posts']['yt'] ) ) );
+	$sseo_yt_seen = null;
+	add_filter(
+		'simple_seo_youtube_videos',
+		$sseo_ytf = static function ( array $ids ) use ( &$sseo_yt_seen ): array {
+			$sseo_yt_seen = $ids;
+			return array_merge( $ids, array( 'not an id', 42, 'AAAAAAAAAAA', 'videoseries', 'JJJJJJJJJJJ', 'KKKKKKKKKKK', 'LLLLLLLLLLL', 'MMMMMMMMMMM' ) );
+		}
+	);
+	$sseo_ids = Simple_SEO_Videos::ids( $sseo_yt_post() );
+	remove_filter( 'simple_seo_youtube_videos', $sseo_ytf );
+	sseo_check( 'videos: a filter gets those of the text, each once, and adds others; only IDs, each once, ten at most', $sseo_yt_all === $sseo_yt_seen && array_merge( $sseo_yt_all, array( 'JJJJJJJJJJJ', 'KKKKKKKKKKK', 'LLLLLLLLLLL' ) ) === $sseo_ids, array( $sseo_yt_seen, $sseo_ids ) );
+	sseo_check( 'videos: a text without YouTube has none', array() === Simple_SEO_Videos::ids( get_post( $sseo['posts']['sc'] ) ) );
+
+	$sseo_yt_type = static fn( array $graph ): array => array_values( array_filter( $graph, static fn( array $node ): bool => 'VideoObject' === ( $node['@type'] ?? '' ) ) );
+	sseo_check( 'videos switched off: no VideoObject, nothing asked', array() === $sseo_yt_type( $sseo_sc_graph( array( 'p' => $sseo['posts']['yt'] ) ) ) && false === wp_next_scheduled( Simple_SEO_Videos::EVENT, array( $sseo['posts']['yt'] ) ) );
+	update_option( Simple_SEO_Schema::OPTION, array( 'youtube' => true ) );
+	Simple_SEO_Settings::flush();
+	$sseo_g = $sseo_sc_graph( array( 'p' => $sseo['posts']['yt'] ) );
+	sseo_check( 'videos YouTube has not named yet stay out; the question goes to the background at once', array() === $sseo_yt_type( $sseo_g ) && false !== wp_next_scheduled( Simple_SEO_Videos::EVENT, array( $sseo['posts']['yt'] ) ) );
+	wp_unschedule_hook( Simple_SEO_Videos::EVENT );
+
+	$sseo_yt_asked = array();
+	$sseo_yt_args  = array();
+	// The videos YouTube does not answer about this time, and how.
+	$sseo_yt_fail = array( 'DDDDDDDDDDD' => 'down' );
+	add_filter(
+		'pre_http_request',
+		$sseo_yt_http = static function ( $pre, $args, $url ) use ( &$sseo_yt_asked, &$sseo_yt_args, &$sseo_yt_fail ) {
+			if ( ! str_starts_with( (string) $url, 'https://www.youtube.com/oembed?' ) ) {
+				return $pre;
+			}
+			$sseo_yt_asked[] = $url;
+			$sseo_yt_args    = $args;
+			$id              = substr( rawurldecode( (string) $url ), -11 );
+			$answer          = static fn( int $code, string $body ): array => array( 'response' => array( 'code' => $code, 'message' => '' ), 'body' => $body, 'headers' => array(), 'cookies' => array() );
+			switch ( $sseo_yt_fail[ $id ] ?? '' ) {
+				case 'down':
+					return new WP_Error( 'http_request_failed', 'down' );
+				case 'error':
+					return $answer( 500, '{"title":"Internal error"}' );
+				case 'busy':
+					return $answer( 429, '' );
+				case 'page':
+					return $answer( 200, '<!DOCTYPE html><title>Consent</title>' );
+			}
+			switch ( $id ) {
+				case 'BBBBBBBBBBB':
+					return $answer( 404, 'Not Found' );
+				case 'CCCCCCCCCCC':
+					return $answer( 401, 'Unauthorized' );
+				case 'HHHHHHHHHHH':
+					return $answer( 403, 'Forbidden' );
+				case 'IIIIIIIIIII':
+					return $answer( 400, 'Bad Request' );
+				case 'FFFFFFFFFFF':
+					return $answer( 200, '{"title":" <b></b> "}' );
+				case 'JJJJJJJJJJJ':
+					return $answer( 200, '{"author_name":"Someone"}' );
+				case 'GGGGGGGGGGG':
+					return $answer( 200, (string) wp_json_encode( array( 'title' => str_repeat( 'я', 250 ) ) ) );
+			}
+			return $answer( 200, (string) wp_json_encode( array( 'title' => "Video {$id} &amp; <b>more</b>\n", 'thumbnail_url' => 'https://evil.test/x.jpg' ) ) );
+		},
+		10,
+		3
+	);
+	$sseo_yt_ids = static fn( array $urls ): array => array_map( static fn( string $url ): string => substr( rawurldecode( $url ), -11 ), $urls );
+	// Another plugin's longer default does not make a page wait.
+	add_filter( 'http_request_timeout', $sseo_yt_to = static fn(): int => 30 );
+	do_action( Simple_SEO_Videos::EVENT, $sseo['posts']['yt'] );
+	remove_filter( 'http_request_timeout', $sseo_yt_to );
+	$sseo_yt_meta = get_post_meta( $sseo['posts']['yt'], Simple_SEO_Videos::META, true );
+	sseo_check( 'the background job asks YouTube\'s oEmbed about the videos in order, briefly, without redirects; the first one left unanswered stops it', array( 'AAAAAAAAAAA', 'BBBBBBBBBBB', 'CCCCCCCCCCC', 'DDDDDDDDDDD' ) === $sseo_yt_ids( $sseo_yt_asked ) && 'https://www.youtube.com/oembed?format=json&url=' . rawurlencode( 'https://www.youtube.com/watch?v=AAAAAAAAAAA' ) === ( $sseo_yt_asked[0] ?? '' ) && 5 === ( $sseo_yt_args['timeout'] ?? 0 ) && 0 === ( $sseo_yt_args['redirection'] ?? null ), array( $sseo_yt_asked, $sseo_yt_args ) );
+	sseo_check( 'it keeps the names it got (plain text); no such video: false; the rest wait for the next try', array( 'AAAAAAAAAAA' => 'Video AAAAAAAAAAA & more', 'BBBBBBBBBBB' => false, 'CCCCCCCCCCC' => false ) === ( $sseo_yt_meta['videos'] ?? null ) && abs( time() - (int) ( $sseo_yt_meta['tried'] ?? 0 ) ) < 5, $sseo_yt_meta );
+
+	$sseo_yt_url = get_permalink( $sseo['posts']['yt'] );
+	Simple_SEO_Videos::objects( $sseo_yt_post(), $sseo_yt_url, '' );
+	sseo_check( 'videos YouTube left unanswered are asked again an hour later at the soonest', false === wp_next_scheduled( Simple_SEO_Videos::EVENT, array( $sseo['posts']['yt'] ) ) );
+	update_post_meta( $sseo['posts']['yt'], Simple_SEO_Videos::META, array_merge( $sseo_yt_meta, array( 'tried' => time() - HOUR_IN_SECONDS ) ) );
+	Simple_SEO_Videos::objects( $sseo_yt_post(), $sseo_yt_url, '' );
+	$sseo_yt_next = wp_next_scheduled( Simple_SEO_Videos::EVENT, array( $sseo['posts']['yt'] ) );
+	wp_unschedule_hook( Simple_SEO_Videos::EVENT );
+	sseo_check( '…and then they are', false !== $sseo_yt_next );
+
+	$sseo_yt_asked = array();
+	$sseo_yt_fail  = array( 'EEEEEEEEEEE' => 'error' );
+	do_action( Simple_SEO_Videos::EVENT, $sseo['posts']['yt'] );
+	sseo_check( 'asked again: only the videos without an answer; an error of YouTube stops it too', array( 'DDDDDDDDDDD', 'EEEEEEEEEEE' ) === $sseo_yt_ids( $sseo_yt_asked ) && 'Video DDDDDDDDDDD & more' === ( get_post_meta( $sseo['posts']['yt'], Simple_SEO_Videos::META, true )['videos']['DDDDDDDDDDD'] ?? null ) && ! isset( get_post_meta( $sseo['posts']['yt'], Simple_SEO_Videos::META, true )['videos']['EEEEEEEEEEE'] ), array( $sseo_yt_asked, get_post_meta( $sseo['posts']['yt'], Simple_SEO_Videos::META, true ) ) );
+	$sseo_yt_asked = array();
+	$sseo_yt_fail  = array();
+	do_action( Simple_SEO_Videos::EVENT, $sseo['posts']['yt'] );
+	$sseo_yt_meta = get_post_meta( $sseo['posts']['yt'], Simple_SEO_Videos::META, true );
+	sseo_check( '…and the rest the next time; a blank name: false, a long one cut to 200 characters', array( 'EEEEEEEEEEE', 'FFFFFFFFFFF', 'GGGGGGGGGGG' ) === $sseo_yt_ids( $sseo_yt_asked ) && array( 'AAAAAAAAAAA' => 'Video AAAAAAAAAAA & more', 'BBBBBBBBBBB' => false, 'CCCCCCCCCCC' => false, 'DDDDDDDDDDD' => 'Video DDDDDDDDDDD & more', 'EEEEEEEEEEE' => 'Video EEEEEEEEEEE & more', 'FFFFFFFFFFF' => false, 'GGGGGGGGGGG' => str_repeat( 'я', 200 ) ) === ( $sseo_yt_meta['videos'] ?? null ), array( $sseo_yt_asked, $sseo_yt_meta ) );
+	$sseo_yt_asked = array();
+	do_action( Simple_SEO_Videos::EVENT, $sseo['posts']['yt'] );
+	sseo_check( 'every video answered: the job asks nothing', array() === $sseo_yt_asked );
+	update_post_meta( $sseo['posts']['yt'], Simple_SEO_Videos::META, array_merge( $sseo_yt_meta, array( 'tried' => time() - 2 * HOUR_IN_SECONDS ) ) );
+	Simple_SEO_Videos::objects( $sseo_yt_post(), $sseo_yt_url, '' );
+	$sseo_yt_next = wp_next_scheduled( Simple_SEO_Videos::EVENT, array( $sseo['posts']['yt'] ) );
+	wp_unschedule_hook( Simple_SEO_Videos::EVENT );
+	update_post_meta( $sseo['posts']['yt'], Simple_SEO_Videos::META, $sseo_yt_meta );
+	sseo_check( 'every video answered: the page asks nothing, however long ago it asked', false === $sseo_yt_next );
+	$sseo_yt_fail = array( 'KKKKKKKKKKK' => 'busy', 'LLLLLLLLLLL' => 'page', 'MMMMMMMMMMM' => 'down', 'NNNNNNNNNNN' => 'error' );
+	$sseo_yt_lookups = array_map( array( Simple_SEO_Videos::class, 'lookup' ), array( 'IIIIIIIIIII', 'CCCCCCCCCCC', 'HHHHHHHHHHH', 'BBBBBBBBBBB', 'JJJJJJJJJJJ', 'KKKKKKKKKKK', 'LLLLLLLLLLL', 'MMMMMMMMMMM', 'NNNNNNNNNNN' ) );
+	$sseo_yt_fail    = array();
+	sseo_check( 'YouTube shows no such video for 400, 401, 403, 404 and an answer without a title; it gave no answer for a failed request, another code, a page that is not JSON', array( false, false, false, false, false, null, null, null, null ) === $sseo_yt_lookups, $sseo_yt_lookups );
+
+	// An edit since: the upload date stays the publication date.
+	$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_modified' => '2001-02-03 04:05:06', 'post_modified_gmt' => '2001-02-03 04:05:06' ), array( 'ID' => $sseo['posts']['yt'] ) );
+	clean_post_cache( $sseo['posts']['yt'] );
+	add_filter( 'simple_seo_schema_pieces', $sseo_ytk = static function ( array $pieces ) use ( &$sseo_yt_keys ): array {
+		$sseo_yt_keys = array_keys( $pieces );
+		return $pieces;
+	} );
+	$sseo_g = $sseo_sc_graph( array( 'p' => $sseo['posts']['yt'] ) );
+	remove_filter( 'simple_seo_schema_pieces', $sseo_ytk );
+	$sseo_v = $sseo_yt_type( $sseo_g );
+	sseo_check( 'the graph describes the videos YouTube has named, in their order, as the pieces youtube-1… at the end', array( $sseo_yt_url . '#youtube-AAAAAAAAAAA', $sseo_yt_url . '#youtube-DDDDDDDDDDD', $sseo_yt_url . '#youtube-EEEEEEEEEEE', $sseo_yt_url . '#youtube-GGGGGGGGGGG' ) === array_column( $sseo_v, '@id' ) && array( 'youtube-1', 'youtube-2', 'youtube-3', 'youtube-4' ) === array_slice( (array) $sseo_yt_keys, -4 ) && $sseo_sc_linked( $sseo_g ), array( array_column( $sseo_v, '@id' ), $sseo_yt_keys ) );
+	sseo_check( 'a VideoObject: the name from YouTube, the page\'s description, YouTube\'s thumbnail, the post\'s date, the player, part of the page', array( '@type' => 'VideoObject', '@id' => $sseo_yt_url . '#youtube-AAAAAAAAAAA', 'name' => 'Video AAAAAAAAAAA & more', 'description' => Simple_SEO_Titles::description( $sseo_ctx_of( array( 'p' => $sseo['posts']['yt'] ) ) ), 'thumbnailUrl' => 'https://i.ytimg.com/vi/AAAAAAAAAAA/hqdefault.jpg', 'uploadDate' => get_post_time( 'c', true, $sseo['posts']['yt'] ), 'embedUrl' => 'https://www.youtube.com/embed/AAAAAAAAAAA', 'isPartOf' => array( '@id' => $sseo_yt_url ) ) === ( $sseo_v[0] ?? null ) && '' !== ( $sseo_v[0]['description'] ?? '' ), $sseo_v[0] ?? null );
+	sseo_check( 'a page without a description: the video\'s name describes it', 'Video AAAAAAAAAAA & more' === ( Simple_SEO_Videos::objects( $sseo_yt_post(), $sseo_yt_url, '' )[0]['description'] ?? '' ) );
+	sseo_check( 'every video answered: the page asks nothing more', false === wp_next_scheduled( Simple_SEO_Videos::EVENT, array( $sseo['posts']['yt'] ) ) );
+	update_post_meta( $sseo['posts']['yt'], Simple_SEO_Videos::META, array( 'videos' => array( 'AAAAAAAAAAA' => '', 'DDDDDDDDDDD' => array( 'x' ), 'EEEEEEEEEEE' => 'Fine' ) + $sseo_yt_meta['videos'], 'tried' => time() ) );
+	$sseo_v = Simple_SEO_Videos::objects( $sseo_yt_post(), $sseo_yt_url, '' );
+	update_post_meta( $sseo['posts']['yt'], Simple_SEO_Videos::META, $sseo_yt_meta );
+	sseo_check( 'only a name makes a VideoObject: not a blank one, nor anything else kept', array( 'Fine', str_repeat( 'я', 200 ) ) === array_column( $sseo_v, 'name' ), array_column( $sseo_v, 'name' ) );
+
+	// A video added since: not asked about yet, though the post asked a moment ago.
+	update_post_meta( $sseo['posts']['yt'], Simple_SEO_Videos::META, array( 'videos' => array_diff_key( $sseo_yt_meta['videos'], array( 'GGGGGGGGGGG' => true ) ), 'tried' => time() ) );
+	Simple_SEO_Videos::saved( $sseo['posts']['yt'], $sseo_yt_post() );
+	$sseo_yt_next = wp_next_scheduled( Simple_SEO_Videos::EVENT, array( $sseo['posts']['yt'] ) );
+	wp_unschedule_hook( Simple_SEO_Videos::EVENT );
+	$sseo_yt_draft              = clone $sseo_yt_post();
+	$sseo_yt_draft->post_status = 'draft';
+	Simple_SEO_Videos::saved( $sseo['posts']['yt'], $sseo_yt_draft );
+	Simple_SEO_Videos::saved( $sseo['posts']['yt'], 'not a post' );
+	$sseo_yt_err = '';
+	try {
+		Simple_SEO_Videos::saved( $sseo['posts']['yt'], (object) array( 'ID' => $sseo['posts']['yt'], 'post_status' => 'publish', 'post_type' => 'post', 'post_content' => 'https://youtu.be/QQQQQQQQQQQ' ) );
+	} catch ( Throwable $sseo_e ) {
+		$sseo_yt_err = $sseo_e->getMessage();
+	}
+	$sseo_yt_private            = clone $sseo_yt_post();
+	$sseo_yt_private->post_type = 'sseo_private';
+	Simple_SEO_Videos::saved( $sseo['posts']['yt'], $sseo_yt_private );
+	sseo_check( 'a saved post with a video not asked about asks at once, whenever it last asked; not a draft, nor a type without SEO fields, nor what is no post', false !== $sseo_yt_next && false === wp_next_scheduled( Simple_SEO_Videos::EVENT, array( $sseo['posts']['yt'] ) ) && '' === $sseo_yt_err, $sseo_yt_err );
+	wp_schedule_single_event( time() - 2 * HOUR_IN_SECONDS, Simple_SEO_Videos::EVENT, array( $sseo['posts']['yt'] ) );
+	Simple_SEO_Videos::saved( $sseo['posts']['yt'], $sseo_yt_post() );
+	$sseo_yt_count = count( array_filter( (array) _get_cron_array(), static fn( $hooks ): bool => isset( $hooks[ Simple_SEO_Videos::EVENT ] ) ) );
+	wp_unschedule_hook( Simple_SEO_Videos::EVENT );
+	sseo_check( 'a question already waiting, however late, is not asked twice', 1 === $sseo_yt_count, $sseo_yt_count );
+	$sseo_yt_two = wp_insert_post( array( 'post_title' => 'Yt two', 'post_content' => 'https://youtu.be/NNNNNNNNNNN', 'post_status' => 'publish' ) );
+	$sseo_yt_next = wp_next_scheduled( Simple_SEO_Videos::EVENT, array( $sseo_yt_two ) );
+	wp_unschedule_hook( Simple_SEO_Videos::EVENT );
+	update_post_meta( $sseo_yt_two, Simple_SEO_Videos::META, array( 'videos' => array( 'NNNNNNNNNNN' => 'N' ), 'tried' => time() ) );
+	wp_update_post( array( 'ID' => $sseo_yt_two, 'post_title' => 'Yt two again' ) );
+	sseo_check( 'publishing a post with a video asks YouTube in the background; saving it again with every video named does not', false !== $sseo_yt_next && false === wp_next_scheduled( Simple_SEO_Videos::EVENT, array( $sseo_yt_two ) ) );
+	wp_delete_post( $sseo_yt_two, true );
+
+	$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_password' => 'pw' ), array( 'ID' => $sseo['posts']['yt'] ) );
+	clean_post_cache( $sseo['posts']['yt'] );
+	$sseo_g = $sseo_sc_graph( array( 'p' => $sseo['posts']['yt'] ) );
+	$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_password' => '' ), array( 'ID' => $sseo['posts']['yt'] ) );
+	clean_post_cache( $sseo['posts']['yt'] );
+	sseo_check( 'a post behind a password describes no video', array() === $sseo_yt_type( $sseo_g ) );
+
+	$sseo_yt_asked = array();
+	update_option( Simple_SEO_Schema::OPTION, array( 'youtube' => false ) );
+	Simple_SEO_Settings::flush();
+	$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_content' => 'https://youtu.be/AAAAAAAAAAA' . "\n" . 'https://youtu.be/PPPPPPPPPPP' ), array( 'ID' => $sseo['posts']['yt'] ) );
+	clean_post_cache( $sseo['posts']['yt'] );
+	do_action( Simple_SEO_Videos::EVENT, $sseo['posts']['yt'] );
+	sseo_check( 'switched off, the background job asks nothing', array() === $sseo_yt_asked && isset( get_post_meta( $sseo['posts']['yt'], Simple_SEO_Videos::META, true )['videos']['BBBBBBBBBBB'] ) );
+	update_option( Simple_SEO_Schema::OPTION, array( 'youtube' => true ) );
+	Simple_SEO_Settings::flush();
+	do_action( Simple_SEO_Videos::EVENT, $sseo['posts']['yt'] );
+	sseo_check( 'a changed text: the job forgets the videos gone and asks about the new ones only', array( 'AAAAAAAAAAA' => 'Video AAAAAAAAAAA & more', 'PPPPPPPPPPP' => 'Video PPPPPPPPPPP & more' ) === ( get_post_meta( $sseo['posts']['yt'], Simple_SEO_Videos::META, true )['videos'] ?? null ) && 1 === count( $sseo_yt_asked ), get_post_meta( $sseo['posts']['yt'], Simple_SEO_Videos::META, true ) );
+	$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_content' => 'No videos now.' ), array( 'ID' => $sseo['posts']['yt'] ) );
+	clean_post_cache( $sseo['posts']['yt'] );
+	do_action( Simple_SEO_Videos::EVENT, $sseo['posts']['yt'] );
+	do_action( Simple_SEO_Videos::EVENT, 0 );
+	sseo_check( 'no videos left: what YouTube said goes too', ! metadata_exists( 'post', $sseo['posts']['yt'], Simple_SEO_Videos::META ) );
+	remove_filter( 'pre_http_request', $sseo_yt_http, 10 );
+	delete_option( Simple_SEO_Schema::OPTION );
+	Simple_SEO_Settings::flush();
+	// One published post more would push the llms.txt checks under wp-loc past their limit of 50.
+	wp_delete_post( $sseo['posts']['yt'], true );
+	unset( $sseo['posts']['yt'] );
+
 	// The tab.
 	Simple_SEO_Schema::add_admin_tab();
 	Simple_SEO_Admin::register_settings();
@@ -4074,9 +4449,10 @@ try {
 	sseo_check( 'the Schema tab sits between Social networks and Indexing', strpos( $sseo_html, '>Social networks<' ) < strpos( $sseo_html, '>Schema<' ) && strpos( $sseo_html, '>Schema<' ) < strpos( $sseo_html, '>Indexing<' ) );
 	sseo_check( 'the tab: the modes with Auto chosen, whom the site represents with its user, the names, the logo, the profiles, breadcrumbs', str_contains( $sseo_html, 'name="simple_seo_schema[mode]" value="auto"  checked=\'checked\'' ) && str_contains( $sseo_html, 'name="simple_seo_schema[represents]" value="person"  checked=\'checked\'' ) && (bool) preg_match( '~<select name=\'simple_seo_schema\[person\]\'[^>]*>.*<option value=\'' . $sseo_au . '\' selected=\'selected\'>~s', $sseo_html ) && str_contains( $sseo_html, 'name="simple_seo_schema_names[name]" value="Acme &quot;Ltd&quot;"' ) && str_contains( $sseo_html, 'name="simple_seo_schema[logo]"' ) && str_contains( $sseo_html, ">https://facebook.test/acme</textarea>" ) && str_contains( $sseo_html, 'name="simple_seo_schema[breadcrumbs]" value="1"  checked=\'checked\'' ) );
 	sseo_check( 'the tab shows the graph of the home page', str_contains( $sseo_html, 'class="simple-seo-schema-example"' ) && str_contains( $sseo_html, '&quot;@type&quot;: &quot;WebSite&quot;' ) );
+	sseo_check( 'the tab: the switch of YouTube videos, off', (bool) preg_match( '/name="simple_seo_schema\[youtube\]" value="0">\s*<label>\s*<input type="checkbox" name="simple_seo_schema\[youtube\]" value="1" >/', $sseo_html ) && str_contains( $sseo_html, 'Describe the YouTube videos embedded in posts (VideoObject)' ) );
 	sseo_check( 'a theme that switches off the graph of SEO plugins is named on the tab', ! str_contains( $sseo_html, 'wpseo_json_ld_output' ) && str_contains( $sseo_html_off, 'The active theme switches off the graph of SEO plugins' ) );
 	sseo_check( 'the tab saves both rows', 'simple-seo-schema' === ( get_registered_settings()[ Simple_SEO_Schema::OPTION ]['group'] ?? '' ) && 'simple-seo-schema' === ( get_registered_settings()[ Simple_SEO_Schema::NAMES ]['group'] ?? '' ) );
-	update_option( Simple_SEO_Schema::OPTION, array( 'page_types' => array( 'page' => 'AboutPage' ), 'article_types' => array( 'page' => 'BlogPosting' ) ) );
+	update_option( Simple_SEO_Schema::OPTION, array( 'page_types' => array( 'page' => 'AboutPage' ), 'article_types' => array( 'page' => 'BlogPosting' ), 'youtube' => true ) );
 	Simple_SEO_Settings::flush();
 	wp_set_current_user( $sseo_u['administrator'] );
 	$_GET['tab'] = 'schema';
@@ -4084,6 +4460,7 @@ try {
 	unset( $_GET['tab'] );
 	wp_set_current_user( 0 );
 	$sseo_chosen = static fn( string $name ): string => preg_match( '~<select[^>]*name="simple_seo_schema\[' . preg_quote( $name, '~' ) . '\]">.*?<option value="([^"]*)" selected=\'selected\'>~s', $sseo_html, $sseo_match ) ? $sseo_match[1] : '';
+	sseo_check( 'the tab: the switch of YouTube videos, on', (bool) preg_match( '/name="simple_seo_schema\[youtube\]" value="1"\s+checked/', $sseo_html ) );
 	sseo_check( 'the tab: a type of page and of article for each post type, as saved or Simple SEO\'s own', 'AboutPage' === $sseo_chosen( 'page_types][page' ) && 'WebPage' === $sseo_chosen( 'page_types][post' ) && 'BlogPosting' === $sseo_chosen( 'article_types][page' ) && 'Article' === $sseo_chosen( 'article_types][post' ) && 'None' === $sseo_chosen( 'article_types][sseo_map' ), array( $sseo_chosen( 'page_types][page' ), $sseo_chosen( 'article_types][page' ), $sseo_chosen( 'article_types][post' ) ) );
 	delete_option( Simple_SEO_Schema::OPTION );
 	delete_option( Simple_SEO_Schema::NAMES );
@@ -16456,6 +16833,8 @@ MD === $sseo_val,
 	wp_schedule_single_event( time() + 60, Simple_SEO_Links::RETRY );
 	wp_schedule_single_event( time() + 60, Simple_SEO_AI::ALT_EVENT, array( 123 ) );
 	wp_schedule_single_event( time() + 60, Simple_SEO_AI::CHECK_EVENT );
+	wp_schedule_single_event( time() + 60, Simple_SEO_Videos::EVENT, array( 5 ) );
+	update_post_meta( $sseo_p['front'], Simple_SEO_Videos::META, array( 'videos' => array( 'AAAAAAAAAAA' => 'A' ), 'tried' => 1 ) );
 	include SIMPLE_SEO_DIR . 'uninstall.php';
 	sseo_check( 'uninstall drops a batch of IndexNow waiting', false === wp_next_scheduled( Simple_SEO_IndexNow::EVENT ) );
 	sseo_check( 'uninstall drops the table of the monitor of 404s and its clean-up', ! $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SHOW TABLES LIKE %s', Simple_SEO_Monitor::table() ) ) && false === wp_next_scheduled( Simple_SEO_Monitor::EVENT ) );
@@ -16469,6 +16848,7 @@ MD === $sseo_val,
 	sseo_check( 'uninstall removes the cached llms.txt', array() === $GLOBALS['wpdb']->get_col( "SELECT option_name FROM {$GLOBALS['wpdb']->options} WHERE option_name LIKE '\\_transient%simple\\_seo\\_%'" ) );
 	sseo_check( 'uninstall leaves the options cache consistent', null === get_option( Simple_SEO_Plugin::VERSION_OPTION, null ) && null === get_option( Simple_SEO_Access::OPTION, null ) );
 	sseo_check( 'uninstall keeps the SEO fields of posts', 'Welcome {sep} {site}' === Simple_SEO_Fields::post_value( $sseo_p['front'], 'title' ) );
+	sseo_check( 'uninstall drops what YouTube said of videos and the questions waiting', ! metadata_exists( 'post', $sseo_p['front'], Simple_SEO_Videos::META ) && false === wp_next_scheduled( Simple_SEO_Videos::EVENT, array( 5 ) ) );
 	sseo_check( 'uninstall keeps the SEO fields of terms', 'Saved from the term form' === Simple_SEO_Fields::term_value( $sseo_cat_id, 'title' ) );
 	Simple_SEO_Settings::flush();
 	Simple_SEO_Plugin::maybe_upgrade();

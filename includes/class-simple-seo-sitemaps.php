@@ -9,6 +9,8 @@
  *                                      home page, other types with their archive)
  *   /{taxonomy}-sitemap.xml            terms with posts
  *   /author-sitemap.xml                authors, while author archives are shown to search engines
+ *   /news-sitemap.xml                  posts of the last two days for Google News, when switched on
+ *                                      (at /sitemap-news.xml where a post type or taxonomy is named news)
  *   /sitemap.xml, /wp-sitemap.xml      redirect to the index
  *   /sitemap.css                       how a browser shows them
  *
@@ -40,12 +42,28 @@ final class Simple_SEO_Sitemaps {
 	private const ROUTE_INDEX = '__index';
 	private const ROUTE_ROOT  = '__root';
 	private const ROUTE_CSS   = '__css';
+	private const ROUTE_NEWS  = '__news';
+
+	/** The news sitemap's name in its address (news-sitemap.xml). */
+	private const NEWS = 'news';
+
+	/** Google News reads articles of the last two days, a thousand at most. */
+	private const NEWS_DAYS  = 2;
+	private const NEWS_LIMIT = 1000;
 
 	/** Addresses on one sitemap page. */
 	private const PAGE_SIZE = 1000;
 
 	public static function init(): void {
-		Simple_SEO_Settings::register( self::OPTION, array( 'enabled' => true ), array( self::class, 'sanitize' ), true );
+		Simple_SEO_Settings::register(
+			self::OPTION,
+			array(
+				'enabled' => true,
+				'news'    => false,
+			),
+			array( self::class, 'sanitize' ),
+			true
+		);
 
 		add_action( 'init', array( self::class, 'register_rewrites' ) );
 		add_filter( 'query_vars', array( self::class, 'query_vars' ) );
@@ -72,6 +90,7 @@ final class Simple_SEO_Sitemaps {
 		add_rewrite_rule( '^sitemap_index\.xml$', 'index.php?' . self::QUERY_VAR . '=' . self::ROUTE_INDEX, 'top' );
 		add_rewrite_rule( '^sitemap\.xml$', 'index.php?' . self::QUERY_VAR . '=' . self::ROUTE_ROOT, 'top' );
 		add_rewrite_rule( '^sitemap\.css$', 'index.php?' . self::QUERY_VAR . '=' . self::ROUTE_CSS, 'top' );
+		add_rewrite_rule( '^sitemap-news\.xml$', 'index.php?' . self::QUERY_VAR . '=' . self::ROUTE_NEWS, 'top' );
 		add_rewrite_rule( '^([a-z0-9_-]+?)-sitemap([0-9]*)\.xml$', 'index.php?' . self::QUERY_VAR . '=$matches[1]&' . self::PAGE_VAR . '=$matches[2]', 'top' );
 	}
 
@@ -121,6 +140,8 @@ final class Simple_SEO_Sitemaps {
 			$url = home_url( '/sitemap_index.xml' );
 		} elseif ( self::ROUTE_CSS === $name ) {
 			$url = home_url( '/sitemap.css' );
+		} elseif ( self::ROUTE_NEWS === $name ) {
+			$url = home_url( '/sitemap-news.xml' );
 		} else {
 			$url = home_url( '/' . $name . '-sitemap' . ( $page > 1 ? $page : '' ) . '.xml' );
 		}
@@ -162,7 +183,12 @@ final class Simple_SEO_Sitemaps {
 			exit;
 		}
 
-		$xml = self::ROUTE_INDEX === $name ? self::render_index() : self::render_sitemap( $name, max( 1, (int) get_query_var( self::PAGE_VAR ) ) );
+		$page = max( 1, (int) get_query_var( self::PAGE_VAR ) );
+		if ( self::news_route() === $name ) {
+			$xml = 1 === $page ? self::render_news() : null;
+		} else {
+			$xml = self::ROUTE_INDEX === $name ? self::render_index() : self::render_sitemap( $name, $page );
+		}
 		if ( null === $xml ) {
 			self::not_found();
 			return;
@@ -279,6 +305,18 @@ final class Simple_SEO_Sitemaps {
 			}
 		}
 
+		// The news sitemap of each language, at the end.
+		foreach ( self::news_enabled() ? Simple_SEO_WP_Loc::codes() : array() as $code ) {
+			if ( self::news_types( $code ) ) {
+				$xml     .= "\t<sitemap>\n\t\t<loc>" . esc_xml( self::news_url( $code ) ) . "</loc>\n";
+				$modified = self::news_lastmod( $code );
+				if ( '' !== $modified ) {
+					$xml .= "\t\t<lastmod>" . esc_xml( $modified ) . "</lastmod>\n";
+				}
+				$xml .= "\t</sitemap>\n";
+			}
+		}
+
 		return $xml . "</sitemapindex>\n";
 	}
 
@@ -350,7 +388,188 @@ final class Simple_SEO_Sitemaps {
 	 * @return array<string, mixed>
 	 */
 	public static function sanitize( array $input ): array {
-		return array( 'enabled' => ! isset( $input['enabled'] ) || '1' === (string) $input['enabled'] );
+		return array(
+			'enabled' => ! isset( $input['enabled'] ) || '1' === (string) $input['enabled'],
+			'news'    => '1' === (string) ( $input['news'] ?? '' ),
+		);
+	}
+
+	// ----------------------------------------------------------------------------------------
+	// News.
+
+	/** Whether the news sitemap is served: switched on, next to the sitemaps themselves. */
+	public static function news_enabled(): bool {
+		return self::enabled() && (bool) Simple_SEO_Settings::value( self::OPTION, 'news' );
+	}
+
+	/** The address of the news sitemap in a language (under its prefix with wp-loc). */
+	public static function news_url( string $code = '' ): string {
+		return self::url( self::news_route(), 1, $code );
+	}
+
+	/**
+	 * The news sitemap's name: news, as Yoast's News SEO, Rank Math and AIOSEO name it
+	 * (news-sitemap.xml); where a post type or taxonomy is named news, its sitemap keeps that
+	 * address and the news go to sitemap-news.xml.
+	 */
+	private static function news_route(): string {
+		return '' === self::kind_of( self::NEWS ) ? self::NEWS : self::ROUTE_NEWS;
+	}
+
+	/**
+	 * The post types the news sitemap lists in a language: posts, unless the filter says otherwise;
+	 * in another language than the default one only those wp-loc translates.
+	 *
+	 * @return string[]
+	 */
+	public static function news_types( string $code = '' ): array {
+		/**
+		 * The post types whose posts the news sitemap lists.
+		 *
+		 * @param string[] $types
+		 */
+		$types = (array) apply_filters( 'simple_seo_news_sitemap_post_types', array( 'post' ) );
+		$types = array_unique( array_map( 'strval', array_filter( $types, 'is_string' ) ) );
+
+		return array_values( array_filter( $types, static fn( string $type ): bool => 'post' === self::kind_of( $type ) && self::has_language( $code, Simple_SEO_WP_Loc::translatable_post_type( $type ) ) ) );
+	}
+
+	/**
+	 * The articles of the news sitemap in a language (the request's by default): posts published in
+	 * the last two days that a sitemap would list, newest first, a thousand at most. null when it is
+	 * switched off or lists nothing in that language.
+	 *
+	 * @return array<int, array{loc: string, publication: string, language: string, date: string, title: string, images: string[]}>|null
+	 */
+	public static function news_entries( ?string $code = null ): ?array {
+		global $wpdb;
+
+		$code  = $code ?? Simple_SEO_WP_Loc::current_language();
+		$types = self::news_types( $code );
+		if ( ! self::news_enabled() || ! $types ) {
+			return null;
+		}
+
+		$rows = array();
+		foreach ( $types as $type ) {
+			foreach ( (array) $wpdb->get_results( self::post_sql( $type, 'p.ID, p.post_date_gmt', $code, self::news_since() . $wpdb->prepare( ' ORDER BY p.post_date_gmt DESC, p.ID DESC LIMIT %d', self::NEWS_LIMIT ) ) ) as $row ) {
+				$rows[] = array( (int) $row->ID, (string) $row->post_date_gmt, $type );
+			}
+		}
+		usort( $rows, static fn( array $a, array $b ): int => array( $b[1], $b[0] ) <=> array( $a[1], $a[0] ) );
+		$rows = array_slice( $rows, 0, self::NEWS_LIMIT );
+
+		$ids = array_column( $rows, 0 );
+		_prime_post_caches( $ids, true, true );
+		self::prime_thumbnails( $ids );
+		$urls = array();
+		foreach ( $types as $type ) {
+			$urls += self::urls_by_language( array_column( array_filter( $rows, static fn( array $row ): bool => $type === $row[2] ), 0 ), 'post_' . $type, array( self::class, 'post_url' ) );
+		}
+
+		// The publication as Google News knows it: the site's name in Schema, in the sitemap's language.
+		$publication = (array) Simple_SEO_WP_Loc::in_language( $code, static fn(): array => array( Simple_SEO_Schema::site_name(), self::news_language( $code ) ) );
+
+		$entries = array();
+		foreach ( $rows as $row ) {
+			$post = get_post( $row[0] );
+			if ( ! $post instanceof WP_Post || '' === ( $urls[ $row[0] ] ?? '' ) ) {
+				continue;
+			}
+
+			/**
+			 * One article of the news sitemap: change it, or return null to leave it out.
+			 *
+			 * @param array{loc: string, publication: string, language: string, date: string, title: string, images: string[]} $entry
+			 * @param WP_Post                                                                                                   $post
+			 */
+			$entry = apply_filters(
+				'simple_seo_news_sitemap_entry',
+				array(
+					'loc'         => $urls[ $row[0] ],
+					'publication' => (string) $publication[0],
+					'language'    => (string) $publication[1],
+					'date'        => self::w3c( $row[1] ),
+					'title'       => Simple_SEO_Variables::plain( (string) $post->post_title ),
+					'images'      => self::images( $post ),
+				),
+				$post
+			);
+			if ( ! is_array( $entry ) ) {
+				continue;
+			}
+
+			$clean = array();
+			foreach ( array( 'loc', 'publication', 'language', 'date', 'title' ) as $key ) {
+				$clean[ $key ] = is_string( $entry[ $key ] ?? null ) ? $entry[ $key ] : '';
+			}
+			$clean['images'] = array_values( array_filter( (array) ( $entry['images'] ?? array() ), static fn( $url ): bool => is_string( $url ) && (bool) preg_match( '#^https?://#i', $url ) ) );
+			// Google News takes no article without its title.
+			if ( '' !== $clean['loc'] && '' !== $clean['title'] ) {
+				$entries[] = $clean;
+			}
+		}
+
+		return $entries;
+	}
+
+	/** The news sitemap in a language (the request's by default); null when there is none. */
+	public static function render_news( ?string $code = null ): ?string {
+		$code    = $code ?? Simple_SEO_WP_Loc::current_language();
+		$entries = self::news_entries( $code );
+		if ( null === $entries ) {
+			return null;
+		}
+
+		$xml = self::xml_head( $code ) . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"'
+			. ( array_filter( array_column( $entries, 'images' ) ) ? ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"' : '' )
+			. ">\n";
+
+		foreach ( $entries as $entry ) {
+			$xml .= "\t<url>\n\t\t<loc>" . esc_xml( $entry['loc'] ) . "</loc>\n"
+				. "\t\t<news:news>\n"
+				. "\t\t\t<news:publication>\n"
+				. "\t\t\t\t<news:name>" . esc_xml( $entry['publication'] ) . "</news:name>\n"
+				. "\t\t\t\t<news:language>" . esc_xml( $entry['language'] ) . "</news:language>\n"
+				. "\t\t\t</news:publication>\n"
+				. "\t\t\t<news:publication_date>" . esc_xml( $entry['date'] ) . "</news:publication_date>\n"
+				. "\t\t\t<news:title>" . esc_xml( $entry['title'] ) . "</news:title>\n"
+				. "\t\t</news:news>\n";
+			foreach ( $entry['images'] as $image ) {
+				$xml .= "\t\t<image:image>\n\t\t\t<image:loc>" . esc_xml( $image ) . "</image:loc>\n\t\t</image:image>\n";
+			}
+			$xml .= "\t</url>\n";
+		}
+
+		return $xml . "</urlset>\n";
+	}
+
+	/** Posts published in the last two days, as SQL. */
+	private static function news_since(): string {
+		return $GLOBALS['wpdb']->prepare( ' AND p.post_date_gmt >= %s', gmdate( 'Y-m-d H:i:s', time() - self::NEWS_DAYS * DAY_IN_SECONDS ) );
+	}
+
+	/** When the newest article of the news sitemap in a language came out, W3C format; '' for none. */
+	private static function news_lastmod( string $code ): string {
+		$latest = '';
+		foreach ( self::news_types( $code ) as $type ) {
+			$latest = max( $latest, self::w3c( (string) $GLOBALS['wpdb']->get_var( self::post_sql( $type, 'MAX(p.post_date_gmt)', $code, self::news_since() ) ) ) );
+		}
+
+		return $latest;
+	}
+
+	/**
+	 * The language of a news sitemap as Google News wants it: the ISO 639 code (uk, en), zh-cn or
+	 * zh-tw for Chinese.
+	 */
+	private static function news_language( string $code ): string {
+		$tag = strtolower( str_replace( '_', '-', (string) ( Simple_SEO_WP_Loc::languages()[ $code ] ?? get_bloginfo( 'language' ) ) ) );
+		if ( str_starts_with( $tag, 'zh' ) ) {
+			return preg_match( '/^zh-(?:tw|hk|mo|hant)\b/', $tag ) ? 'zh-tw' : 'zh-cn';
+		}
+
+		return explode( '-', $tag )[0];
 	}
 
 	// ----------------------------------------------------------------------------------------
@@ -996,11 +1215,13 @@ final class Simple_SEO_Sitemaps {
 		$langs    = $label( __( 'Languages:', 'simple-seo' ) );
 		$image    = $label( __( 'Image:', 'simple-seo' ) );
 		$total    = $label( __( 'Addresses:', 'simple-seo' ) );
+		$news     = $label( __( 'Published:', 'simple-seo' ) );
 
 		return <<<CSS
 @namespace url(http://www.sitemaps.org/schemas/sitemap/0.9);
 @namespace xhtml url(http://www.w3.org/1999/xhtml);
 @namespace image url(http://www.google.com/schemas/sitemap-image/1.1);
+@namespace news url(http://www.google.com/schemas/sitemap-news/0.9);
 
 urlset, sitemapindex { display: flex; flex-direction: column; max-width: 1100px; margin: 0 auto; padding: 24px 16px 40px; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1d2327; counter-reset: entry; }
 urlset::before, sitemapindex::before { order: -2; content: {$title}; margin: 0 0 4px; font-size: 24px; font-weight: 600; line-height: 1.3; }
@@ -1019,12 +1240,18 @@ xhtml|link:first-of-type { margin-top: 8px; padding-top: 6px; border-top: 1px da
 xhtml|link:first-of-type::before { content: {$langs} " " attr(hreflang) " — " attr(href); }
 image|image { display: block; margin-top: 2px; color: #50575e; font-size: 13px; word-break: break-all; }
 image|loc::before { content: {$image} " "; }
+news|news { display: block; margin-top: 2px; color: #50575e; font-size: 13px; }
+news|publication { display: none; }
+news|title { display: block; color: #1d2327; font-size: 14px; }
+news|publication_date { display: block; }
+news|publication_date::before { content: {$news} " "; }
 @media (prefers-color-scheme: dark) {
 	:root { background: #1d2327; }
 	urlset, sitemapindex { color: #f0f0f1; }
 	url, sitemap { background: #2c3338; border-color: #3c434a; }
 	loc { color: #72aee6; }
-	lastmod, xhtml|link, image|image, urlset::before, sitemapindex::before, urlset::after, sitemapindex::after { color: #c3c4c7; }
+	news|title { color: #f0f0f1; }
+	lastmod, xhtml|link, image|image, news|news, urlset::before, sitemapindex::before, urlset::after, sitemapindex::after { color: #c3c4c7; }
 }
 
 CSS;

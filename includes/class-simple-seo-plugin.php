@@ -35,6 +35,7 @@ final class Simple_SEO_Plugin {
 		Simple_SEO_Breadcrumbs::init();
 		Simple_SEO_FAQ::init();
 		Simple_SEO_Schema::init();
+		Simple_SEO_Videos::init();
 		Simple_SEO_Local::init();
 		Simple_SEO_Images::init();
 		Simple_SEO_Integrations::init();
@@ -168,6 +169,7 @@ final class Simple_SEO_Plugin {
 		wp_clear_scheduled_hook( Simple_SEO_Monitor::EVENT );
 		wp_clear_scheduled_hook( Simple_SEO_Audit::EVENT );
 		wp_clear_scheduled_hook( Simple_SEO_Links::RETRY );
+		wp_unschedule_hook( Simple_SEO_Videos::EVENT );
 		Simple_SEO_Audit::unlock();
 	}
 }

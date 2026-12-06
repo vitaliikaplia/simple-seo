@@ -80,6 +80,17 @@ $simple_seo_site   = Simple_SEO_Variables::plain( (string) get_option( 'blogname
 				</fieldset>
 			</td>
 		</tr>
+		<tr>
+			<th scope="row"><?php esc_html_e( 'YouTube videos', 'simple-seo' ); ?></th>
+			<td>
+				<input type="hidden" name="<?php echo esc_attr( $simple_seo_option ); ?>[youtube]" value="0">
+				<label>
+					<input type="checkbox" name="<?php echo esc_attr( $simple_seo_option ); ?>[youtube]" value="1" <?php checked( ! empty( $settings['youtube'] ) ); ?>>
+					<?php esc_html_e( 'Describe the YouTube videos embedded in posts (VideoObject)', 'simple-seo' ); ?>
+				</label>
+				<p class="description"><?php esc_html_e( 'Google may then show a post with the thumbnail of its video. The name of each video comes from YouTube: the site asks it once per new video, in the background, so a video joins the graph shortly after the post is published, and a deleted or private one stays out. The thumbnail is YouTube\'s, the date is the post\'s publication date.', 'simple-seo' ); ?></p>
+			</td>
+		</tr>
 	</tbody>
 </table>
 

@@ -13,7 +13,8 @@
  *   mainimage    — the featured image of a post;
  *   article      — a post whose type of article is not None (its own, or its post type's);
  *   author       — the person who wrote the post, or whose archive the page is;
- *   breadcrumb   — the trail of Simple_SEO_Breadcrumbs.
+ *   breadcrumb   — the trail of Simple_SEO_Breadcrumbs;
+ *   youtube-1…   — the YouTube videos embedded in a post, when switched on (Simple_SEO_Videos).
  * The pieces refer to each other by @id. A 404 page gets the site and whom it represents only.
  * A post has a type of page (WebPage, AboutPage, FAQPage, …) and of article, its own or its post
  * type's; questions and answers on it (Simple_SEO_FAQ) make it a FAQPage too. A post or term may
@@ -62,6 +63,7 @@ final class Simple_SEO_Schema {
 				'logo'        => 0,
 				'profiles'    => array(),
 				'breadcrumbs' => true,
+				'youtube'     => false,
 				// Post type => its type of page and of article, where it differs from the default.
 				'page_types'    => array(),
 				'article_types' => array(),
@@ -606,6 +608,11 @@ final class Simple_SEO_Schema {
 		if ( $trail ) {
 			$pieces['breadcrumb'] = $trail;
 		}
+		if ( $post && Simple_SEO_Context::SINGULAR === $context->kind && ! $context->password_required && Simple_SEO_Videos::enabled() ) {
+			foreach ( Simple_SEO_Videos::objects( $post, $url, (string) $page['description'] ) as $index => $video ) {
+				$pieces[ 'youtube-' . ( $index + 1 ) ] = $video;
+			}
+		}
 
 		return $pieces;
 	}
@@ -625,6 +632,11 @@ final class Simple_SEO_Schema {
 		return (string) get_bloginfo( 'language' );
 	}
 
+	/** The name of the site: the one set under Names (per language with wp-loc), or its title. */
+	public static function site_name(): string {
+		return self::name_or( (string) Simple_SEO_Settings::value( self::NAMES, 'site_name' ), (string) get_option( 'blogname' ) );
+	}
+
 	/**
 	 * The site.
 	 *
@@ -639,7 +651,7 @@ final class Simple_SEO_Schema {
 			'@type'           => 'WebSite',
 			'@id'             => $site . '#website',
 			'url'             => $site,
-			'name'            => self::name_or( (string) ( $names['site_name'] ?? '' ), (string) get_option( 'blogname' ) ),
+			'name'            => self::site_name(),
 			'alternateName'   => (string) ( $names['site_alternate'] ?? '' ),
 			'description'     => Simple_SEO_Variables::plain( (string) get_option( 'blogdescription' ) ),
 			'publisher'       => $publisher ? array( '@id' => $publisher['@id'] ) : null,
@@ -1035,6 +1047,7 @@ final class Simple_SEO_Schema {
 			'logo'        => Simple_SEO_Fields::image_attachment( $input['logo'] ?? 0 ),
 			'profiles'    => self::sanitize_profiles( $input['profiles'] ?? array() ),
 			'breadcrumbs' => ! isset( $input['breadcrumbs'] ) || '1' === (string) $input['breadcrumbs'],
+			'youtube'     => '1' === (string) ( $input['youtube'] ?? '' ),
 			'page_types'    => self::sanitize_types( $input['page_types'] ?? array(), self::PAGE_TYPES, array( self::class, 'builtin_page_type' ) ),
 			'article_types' => self::sanitize_types( $input['article_types'] ?? array(), self::ARTICLE_TYPES, array( self::class, 'builtin_article_type' ) ),
 		);

@@ -46,6 +46,20 @@ $groups['posts']['slots']['post:attachment'] = __( 'Attachment pages', 'simple-s
 				<p class="description"><?php esc_html_e( 'It lists only what search engines may show, with the images of posts; with wp-loc each language has its own sitemaps under its prefix, every address with its translations. Its address is the one Yoast SEO used, so a sitemap already submitted to Google Search Console keeps working, and robots.txt names it. Switched off, the WordPress sitemap (wp-sitemap.xml) takes its place.', 'simple-seo' ); ?></p>
 			</td>
 		</tr>
+		<tr>
+			<th scope="row"><?php esc_html_e( 'News sitemap', 'simple-seo' ); ?></th>
+			<td>
+				<input type="hidden" name="<?php echo esc_attr( Simple_SEO_Sitemaps::OPTION ); ?>[news]" value="0">
+				<label>
+					<input type="checkbox" name="<?php echo esc_attr( Simple_SEO_Sitemaps::OPTION ); ?>[news]" value="1" <?php checked( (bool) Simple_SEO_Settings::value( Simple_SEO_Sitemaps::OPTION, 'news' ) ); ?>>
+					<?php esc_html_e( 'Create a Google News sitemap', 'simple-seo' ); ?>
+				</label>
+				<?php if ( Simple_SEO_Sitemaps::news_enabled() ) : ?>
+					<p><a href="<?php echo esc_url( Simple_SEO_Sitemaps::news_url( Simple_SEO_WP_Loc::default_language() ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( Simple_SEO_Sitemaps::news_url( Simple_SEO_WP_Loc::default_language() ) ); ?></a></p>
+				<?php endif; ?>
+				<p class="description"><?php esc_html_e( 'For a news site in Google News: the posts published in the last two days, a thousand at most, newest first, each with its title and date. The publication is named as the site in SEO → Settings → Schema → Names, and the name must be the one Google News shows. The sitemap index lists it, with wp-loc in every language. It works while the XML sitemap is on.', 'simple-seo' ); ?></p>
+			</td>
+		</tr>
 	</tbody>
 </table>
 

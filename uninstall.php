@@ -31,6 +31,10 @@ delete_site_transient( 'simple_seo_github_update_data' );
 // A batch of IndexNow waiting (Simple_SEO_IndexNow::EVENT).
 wp_clear_scheduled_hook( 'simple_seo_indexnow_send' );
 
+// What YouTube said of the videos of posts, and the questions waiting (Simple_SEO_Videos): a cache, not content.
+delete_post_meta_by_key( '_simple_seo_youtube' );
+wp_unschedule_hook( 'simple_seo_youtube_fetch' );
+
 // The addresses of the monitor of 404s and its daily clean-up (Simple_SEO_Monitor).
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}simple_seo_404" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
 wp_clear_scheduled_hook( 'simple_seo_404_cleanup' );
