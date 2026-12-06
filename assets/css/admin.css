@@ -550,6 +550,22 @@
 	}
 }
 
+/* Redirects: the table of the 404 page; From and To break anywhere, and on a phone each has a line
+   of its own. */
+.simple-seo-redirects-table code {
+	overflow-wrap: anywhere;
+}
+
+@media screen and (max-width: 782px) {
+	.simple-seo-redirects-table td:nth-child(2) {
+		grid-column: 1 / -1;
+	}
+
+	.simple-seo-redirects-table td:nth-child(5) {
+		grid-column: auto;
+	}
+}
+
 /* The audit of pages: the run, the problems in a line, the pages with their problems; on a phone a
    row is a block. */
 .simple-seo-audit-run {

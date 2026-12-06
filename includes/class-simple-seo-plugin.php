@@ -49,6 +49,7 @@ final class Simple_SEO_Plugin {
 		Simple_SEO_Keywords::init();
 		Simple_SEO_IndexNow::init();
 		Simple_SEO_Monitor::init();
+		Simple_SEO_Redirects::init();
 		Simple_SEO_Audit::init();
 		Simple_SEO_Links::init();
 		Simple_SEO_Suggestions::init();
@@ -135,6 +136,7 @@ final class Simple_SEO_Plugin {
 
 		Simple_SEO_Settings::install();
 		Simple_SEO_Monitor::install();
+		Simple_SEO_Redirects::install();
 		Simple_SEO_Audit::install();
 		Simple_SEO_Links::install();
 		// New versions may bring new addresses (the sitemaps in 0.7.0); the rules are registered on init by now.
@@ -144,6 +146,7 @@ final class Simple_SEO_Plugin {
 
 	public static function activate( bool $network_wide = false ): void {
 		Simple_SEO_Monitor::install();
+		Simple_SEO_Redirects::install();
 		Simple_SEO_Audit::install();
 		Simple_SEO_Links::install();
 		Simple_SEO_Sitemaps::register_rewrites();

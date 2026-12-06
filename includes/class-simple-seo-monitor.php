@@ -46,7 +46,7 @@ final class Simple_SEO_Monitor {
 	private const NONCE = 'simple_seo_404';
 
 	/** Arguments of trackers: the same address with other ones of them is the same address. */
-	private const TRACKERS = '/^(?:utm_[a-z0-9_]+|gclid|gbraid|wbraid|fbclid|msclkid|yclid|_ga|_gl|mc_cid|mc_eid)$/i';
+	public const TRACKERS = '/^(?:utm_[a-z0-9_]+|gclid|gbraid|wbraid|fbclid|msclkid|yclid|_ga|_gl|mc_cid|mc_eid)$/i';
 
 	/** @var string The page's hook suffix. */
 	private static string $hook = '';
@@ -113,7 +113,7 @@ final class Simple_SEO_Monitor {
 
 	/** A page of the site that answers "not found" to a GET: counted. */
 	public static function record(): void {
-		if ( ! is_404() || 'GET' !== strtoupper( (string) ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) || ! Simple_SEO_Settings::value( self::OPTION, 'enabled' ) ) {
+		if ( ! is_404() || Simple_SEO_Redirects::answered() || 'GET' !== strtoupper( (string) ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) || ! Simple_SEO_Settings::value( self::OPTION, 'enabled' ) ) {
 			return;
 		}
 
@@ -424,6 +424,8 @@ final class Simple_SEO_Monitor {
 		$enabled = (bool) Simple_SEO_Settings::value( self::OPTION, 'enabled' );
 		$rules   = self::rules_available() ? self::rules_for( array_column( $found['rows'], 'url' ) ) : array();
 		$theme   = post_type_exists( self::RULES );
+		// The redirects of Simple SEO, while they answer and the user may make them: address => rule ID.
+		$own     = Simple_SEO_Redirects::active() && current_user_can( Simple_SEO_Access::CAP_SETTINGS ) ? Simple_SEO_Redirects::for_addresses( array_column( $found['rows'], 'url' ) ) : null;
 		$nonce   = self::NONCE;
 		$done    = isset( $_GET['simple-seo-done'] ) ? sanitize_key( wp_unslash( $_GET['simple-seo-done'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a message only.
 

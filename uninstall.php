@@ -35,6 +35,9 @@ wp_clear_scheduled_hook( 'simple_seo_indexnow_send' );
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}simple_seo_404" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
 wp_clear_scheduled_hook( 'simple_seo_404_cleanup' );
 
+// The rules of the redirects (Simple_SEO_Redirects).
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}simple_seo_redirects" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+
 // The report of the audit of pages and of the links on them, a step of it or a check of links
 // waiting (Simple_SEO_Audit, Simple_SEO_Links).
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}simple_seo_audit" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange

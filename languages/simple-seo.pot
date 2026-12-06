@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Simple SEO 0.57.1\n"
+"Project-Id-Version: Simple SEO 0.58.0\n"
 "Report-Msgid-Bugs-To: https://github.com/vitaliikaplia/simple-seo/issues\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-06T11:58:50+00:00\n"
+"POT-Creation-Date: 2026-12-06T13:23:05+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: simple-seo\n"
@@ -284,7 +284,9 @@ msgstr ""
 #: includes/class-simple-seo-bulk.php:278
 #: includes/class-simple-seo-keywords.php:1553
 #: includes/class-simple-seo-monitor.php:418
-#: includes/class-simple-seo-monitor.php:436
+#: includes/class-simple-seo-monitor.php:438
+#: includes/class-simple-seo-redirects.php:780
+#: includes/class-simple-seo-redirects.php:810
 #: includes/class-simple-seo-search-console.php:1052
 msgid "Sorry, you are not allowed to access this page."
 msgstr ""
@@ -1108,6 +1110,9 @@ msgstr ""
 #: includes/class-simple-seo-faq.php:65
 #: includes/views/audit.php:306
 #: includes/views/audit.php:314
+#: includes/views/redirects.php:78
+#: includes/views/redirects.php:116
+#: includes/views/redirects.php:138
 #: includes/views/tab-indexnow.php:90
 msgid "Answer"
 msgstr ""
@@ -1274,7 +1279,7 @@ msgid "The page has expired. Open it again and repeat."
 msgstr ""
 
 #: includes/class-simple-seo-github-updater.php:103
-msgid "Version 0.57.1: on a site with a static front page and no posts page, the breadcrumbs of a category no longer put a post before it. Version 0.57.0: the variables in the fields shown as chips with what they become on the page. Version 0.56.0: the desktop and mobile switch of the preview as a pill of icons. Version 0.55.0: the fields of the SEO block in one width and one spacing. Version 0.54.0: the sections of the SEO block as one accordion, one open at a time. Version 0.53.0: the SEO block of a post in sections that fold. Version 0.52.0: the searches of the keyword research to download as a CSV table or a TXT list. Version 0.51.0: volumes, competition and cost per click of the searches from the Keyword Planner of Google Ads, free. Version 0.50.0: volumes, difficulty, cost per click and Google Trends of the searches from DataForSEO. Version 0.49.0: keyword research — the searches around a phrase from Google’s suggestions and Search Console, its questions and topics, and the structure of an article by the AI. Version 0.48.0: the groups of the settings fold, the menu scrolls with the page, and the AI tab opens at once. Version 0.47.0: the settings in groups in a menu on the left, sub-tabs on top, on a white panel. Version 0.46.0: fewer queries to the database on the site and in the admin. Version 0.45.0: Markdown versions of pages for AI assistants and agents (llmstxt.org), switched on in the llms.txt tab, each kind of page with its parts; pages and llms.txt link to them. Version 0.44.0: the WooCommerce shop takes the SEO fields and title of its page; the trails of products go through the shop and their categories; the cart, the checkout and the account and hidden products are out of search and the sitemaps. Version 0.43.0: WooCommerce products in the Schema graph (WooCommerce’s own product data tied to the page, the seller and the brand) and in Open Graph; the return policy of the shop. Version 0.42.0: AI writes the alt texts of images from what it sees in them: a button in the media library, the empty ones in bulk editing, and each new image in the background. Version 0.41.0: the SEO block writes the SEO title, the meta description and the focus keyphrase with AI, through the provider connected in Settings → Connectors; the variables of the template stay. Version 0.40.0: the SEO block suggests internal links: the other pages of this site that the text mentions by their keyphrase or title, without a link to them yet. Version 0.39.0: the audit lists the pages no other page links to. Version 0.38.0: the audit checks the links on the pages too, on this site and elsewhere: the broken ones, the links of this site that redirect, and a check a day later of those that did not answer. Version 0.37.0: an audit of the pages of the sitemap as a visitor sees them: titles and descriptions missing or the same, H1 headings, images without alt text, canonical addresses, noindex and pages that do not open, in the background on a page of the SEO menu. Version 0.36.0: a monitor of pages not found: the addresses that answer 404, how many times and where the visitors came from, without IP addresses, on a page of the SEO menu, and a draft redirect of the WP Base theme from one in a click. Version 0.35.0: tools for AI agents through Simple MCP: the SEO fields of posts and terms, the pages without a title or description of their own, the analysis, Search Console, the settings and IndexNow. Version 0.34.0: WP-CLI commands (wp simple-seo) for the SEO fields of posts and terms, the analysis, the imports and IndexNow, and the SEO fields of every post type and taxonomy in the REST API. Version 0.33.0: IndexNow: a page published, changed, moved or taken down is sent to Bing a minute later, so search engines visit it sooner; and Yandex is no longer supported. Version 0.32.0: Google Search Console in the admin: the clicks, impressions, CTR and position of the site with its top queries and pages on a page of the SEO menu, and those of each post in its SEO box, read with the key of a service account of Google. Version 0.31.0: the Integrations tab: codes of webmaster tools on the home page, taken from Yoast SEO, Rank Math and All in One SEO, and the tags of Google Analytics, Google Tag Manager, Meta Pixel and TikTok Pixel, loaded on the visitor's first move and waiting for consent when asked. Version 0.30.0: the description made from the text of a post and the length checks of the content analysis go by the width search results give, not by a number of characters. Version 0.29.0: alt texts and titles of images from their names, on upload and in bulk editing for the images already uploaded. Version 0.28.0: Local SEO: the type of the organization, its address, phone, opening hours and place on the map in the Schema graph, taken from Rank Math, Yoast SEO, All in One SEO or the theme. Version 0.27.0: JSON-LD of its own for a post or a term, added to its graph. Version 0.26.0: the type of page and of article of each post and post type, and FAQ pages from the questions and answers of theme blocks, accordions or the new block Questions and answers. Version 0.25.0: Schema structured data, one JSON-LD graph of the site, whom it represents, the page, the article and the breadcrumb trail, in the mode Auto silent where the theme prints its own. Version 0.24.0: bulk editing of SEO titles and descriptions in a table, for whoever edits the SEO fields. Version 0.23.0: readability of the text with a score of its own, and a column with the SEO and readability scores in the lists of posts. Version 0.22.0: the import takes the keyphrases of Yoast SEO, Rank Math and All in One SEO too. Version 0.21.0: content analysis in the SEO block of posts: a focus keyphrase and more, checks of the page for them and a score. Version 0.20.0: groundwork for the content analysis: Simple SEO reads the text of a page from any editor, ACF and Builder blocks included. Version 0.19.0: a search result preview above the SEO fields of posts and terms, on a computer and on a phone, redone as you type. Version 0.18.0: the Import tab takes over the settings and the SEO fields of All in One SEO too, and removes what AIOSEO left in the database. Version 0.17.0: the Import tab takes over the settings and the SEO fields of Rank Math too, and removes what Rank Math left in the database. Version 0.16.0: the Import tab also removes what Yoast SEO left in the database once its data is imported, part by part, after a backup is confirmed. Version 0.15.0: the Import tab takes over the settings of Yoast SEO and the SEO fields of posts and terms, leaving Simple SEO's own values as they are. Version 0.14.0: the Yoast SEO post meta themes read and write (_yoast_wpseo_title, _yoast_wpseo_metadesc and the like) is Simple SEO's own fields. Version 0.13.0: the Yoast SEO filters themes hook into (title, description, Open Graph, robots, breadcrumbs, sitemaps) change Simple SEO's output. Version 0.12.0: themes made for Yoast SEO keep working without it: wpseo_replace_vars(), yoast_breadcrumb() and WPSEO_Primary_Term are answered by Simple SEO. Version 0.11.0: llms.txt for AI assistants, built from the pages search engines may show, one for each language under wp-loc. Version 0.10.0: the Clean-up tab removes the WordPress version, shortlink, discovery links, emoji script and feed links from pages, each by its own switch. Version 0.9.0: robots.txt and .htaccess edited on the Files tab, with a history of versions; a .htaccess that takes the site down is put back at once. Version 0.8.0: breadcrumbs for themes (PHP, Twig, shortcode) with their own tab, and the primary category of a post. Version 0.7.0: XML sitemap at the addresses Yoast SEO used, a sitemap for each language under wp-loc. Version 0.6.0: settings for the home page, the 404 page and password-protected content. Version 0.5.0: Open Graph and X card. Version 0.4.0: canonical address, noindex and nofollow. Version 0.3.0: page title and meta description from fields and templates. While another SEO plugin is active, nothing is printed."
+msgid "Version 0.58.0: redirects of its own, switched on in the settings — from an address that leads nowhere to where it moved, or everything under a path, with 301, 302, 307, 308, 410 or 451 — made on a page of the SEO menu or from the list of 404s in a click, and left by a published post, page or term whose address changes; greyed out while the theme has redirects of its own. Version 0.57.1: on a site with a static front page and no posts page, the breadcrumbs of a category no longer put a post before it. Version 0.57.0: the variables in the fields shown as chips with what they become on the page. Version 0.56.0: the desktop and mobile switch of the preview as a pill of icons. Version 0.55.0: the fields of the SEO block in one width and one spacing. Version 0.54.0: the sections of the SEO block as one accordion, one open at a time. Version 0.53.0: the SEO block of a post in sections that fold. Version 0.52.0: the searches of the keyword research to download as a CSV table or a TXT list. Version 0.51.0: volumes, competition and cost per click of the searches from the Keyword Planner of Google Ads, free. Version 0.50.0: volumes, difficulty, cost per click and Google Trends of the searches from DataForSEO. Version 0.49.0: keyword research — the searches around a phrase from Google’s suggestions and Search Console, its questions and topics, and the structure of an article by the AI. Version 0.48.0: the groups of the settings fold, the menu scrolls with the page, and the AI tab opens at once. Version 0.47.0: the settings in groups in a menu on the left, sub-tabs on top, on a white panel. Version 0.46.0: fewer queries to the database on the site and in the admin. Version 0.45.0: Markdown versions of pages for AI assistants and agents (llmstxt.org), switched on in the llms.txt tab, each kind of page with its parts; pages and llms.txt link to them. Version 0.44.0: the WooCommerce shop takes the SEO fields and title of its page; the trails of products go through the shop and their categories; the cart, the checkout and the account and hidden products are out of search and the sitemaps. Version 0.43.0: WooCommerce products in the Schema graph (WooCommerce’s own product data tied to the page, the seller and the brand) and in Open Graph; the return policy of the shop. Version 0.42.0: AI writes the alt texts of images from what it sees in them: a button in the media library, the empty ones in bulk editing, and each new image in the background. Version 0.41.0: the SEO block writes the SEO title, the meta description and the focus keyphrase with AI, through the provider connected in Settings → Connectors; the variables of the template stay. Version 0.40.0: the SEO block suggests internal links: the other pages of this site that the text mentions by their keyphrase or title, without a link to them yet. Version 0.39.0: the audit lists the pages no other page links to. Version 0.38.0: the audit checks the links on the pages too, on this site and elsewhere: the broken ones, the links of this site that redirect, and a check a day later of those that did not answer. Version 0.37.0: an audit of the pages of the sitemap as a visitor sees them: titles and descriptions missing or the same, H1 headings, images without alt text, canonical addresses, noindex and pages that do not open, in the background on a page of the SEO menu. Version 0.36.0: a monitor of pages not found: the addresses that answer 404, how many times and where the visitors came from, without IP addresses, on a page of the SEO menu, and a draft redirect of the WP Base theme from one in a click. Version 0.35.0: tools for AI agents through Simple MCP: the SEO fields of posts and terms, the pages without a title or description of their own, the analysis, Search Console, the settings and IndexNow. Version 0.34.0: WP-CLI commands (wp simple-seo) for the SEO fields of posts and terms, the analysis, the imports and IndexNow, and the SEO fields of every post type and taxonomy in the REST API. Version 0.33.0: IndexNow: a page published, changed, moved or taken down is sent to Bing a minute later, so search engines visit it sooner; and Yandex is no longer supported. Version 0.32.0: Google Search Console in the admin: the clicks, impressions, CTR and position of the site with its top queries and pages on a page of the SEO menu, and those of each post in its SEO box, read with the key of a service account of Google. Version 0.31.0: the Integrations tab: codes of webmaster tools on the home page, taken from Yoast SEO, Rank Math and All in One SEO, and the tags of Google Analytics, Google Tag Manager, Meta Pixel and TikTok Pixel, loaded on the visitor's first move and waiting for consent when asked. Version 0.30.0: the description made from the text of a post and the length checks of the content analysis go by the width search results give, not by a number of characters. Version 0.29.0: alt texts and titles of images from their names, on upload and in bulk editing for the images already uploaded. Version 0.28.0: Local SEO: the type of the organization, its address, phone, opening hours and place on the map in the Schema graph, taken from Rank Math, Yoast SEO, All in One SEO or the theme. Version 0.27.0: JSON-LD of its own for a post or a term, added to its graph. Version 0.26.0: the type of page and of article of each post and post type, and FAQ pages from the questions and answers of theme blocks, accordions or the new block Questions and answers. Version 0.25.0: Schema structured data, one JSON-LD graph of the site, whom it represents, the page, the article and the breadcrumb trail, in the mode Auto silent where the theme prints its own. Version 0.24.0: bulk editing of SEO titles and descriptions in a table, for whoever edits the SEO fields. Version 0.23.0: readability of the text with a score of its own, and a column with the SEO and readability scores in the lists of posts. Version 0.22.0: the import takes the keyphrases of Yoast SEO, Rank Math and All in One SEO too. Version 0.21.0: content analysis in the SEO block of posts: a focus keyphrase and more, checks of the page for them and a score. Version 0.20.0: groundwork for the content analysis: Simple SEO reads the text of a page from any editor, ACF and Builder blocks included. Version 0.19.0: a search result preview above the SEO fields of posts and terms, on a computer and on a phone, redone as you type. Version 0.18.0: the Import tab takes over the settings and the SEO fields of All in One SEO too, and removes what AIOSEO left in the database. Version 0.17.0: the Import tab takes over the settings and the SEO fields of Rank Math too, and removes what Rank Math left in the database. Version 0.16.0: the Import tab also removes what Yoast SEO left in the database once its data is imported, part by part, after a backup is confirmed. Version 0.15.0: the Import tab takes over the settings of Yoast SEO and the SEO fields of posts and terms, leaving Simple SEO's own values as they are. Version 0.14.0: the Yoast SEO post meta themes read and write (_yoast_wpseo_title, _yoast_wpseo_metadesc and the like) is Simple SEO's own fields. Version 0.13.0: the Yoast SEO filters themes hook into (title, description, Open Graph, robots, breadcrumbs, sitemaps) change Simple SEO's output. Version 0.12.0: themes made for Yoast SEO keep working without it: wpseo_replace_vars(), yoast_breadcrumb() and WPSEO_Primary_Term are answered by Simple SEO. Version 0.11.0: llms.txt for AI assistants, built from the pages search engines may show, one for each language under wp-loc. Version 0.10.0: the Clean-up tab removes the WordPress version, shortlink, discovery links, emoji script and feed links from pages, each by its own switch. Version 0.9.0: robots.txt and .htaccess edited on the Files tab, with a history of versions; a .htaccess that takes the site down is put back at once. Version 0.8.0: breadcrumbs for themes (PHP, Twig, shortcode) with their own tab, and the primary category of a post. Version 0.7.0: XML sitemap at the addresses Yoast SEO used, a sitemap for each language under wp-loc. Version 0.6.0: settings for the home page, the 404 page and password-protected content. Version 0.5.0: Open Graph and X card. Version 0.4.0: canonical address, noindex and nofollow. Version 0.3.0: page title and meta description from fields and templates. While another SEO plugin is active, nothing is printed."
 msgstr ""
 
 #: includes/class-simple-seo-google-ads.php:85
@@ -2245,7 +2250,7 @@ msgid "Archive of %s"
 msgstr ""
 
 #: includes/class-simple-seo-markdown.php:626
-#: includes/views/monitor.php:113
+#: includes/views/monitor.php:114
 msgid "Address"
 msgstr ""
 
@@ -2283,7 +2288,7 @@ msgid "404"
 msgstr ""
 
 #: includes/class-simple-seo-monitor.php:361
-#: includes/views/monitor.php:49
+#: includes/views/monitor.php:50
 #: includes/views/tab-monitor.php:15
 msgid "Pages not found"
 msgstr ""
@@ -2384,6 +2389,46 @@ msgstr ""
 #: includes/class-simple-seo-readability.php:188
 #, php-format
 msgid "%1$s or more sentences in a row start with the same word: %2$s. Begin them differently."
+msgstr ""
+
+#: includes/class-simple-seo-redirects.php:517
+msgid "From must be an address of this site other than its home page, such as /old-page/, or a path with everything under it, such as /old-blog/*."
+msgstr ""
+
+#: includes/class-simple-seo-redirects.php:518
+msgid "Choose what the address answers."
+msgstr ""
+
+#: includes/class-simple-seo-redirects.php:519
+msgid "To must be an address of this site from the slash after its domain, such as /new-page/, or a whole address that starts with https://."
+msgstr ""
+
+#: includes/class-simple-seo-redirects.php:520
+msgid "A * at the end of To is for a From that ends in /*: what follows that path goes after it."
+msgstr ""
+
+#: includes/class-simple-seo-redirects.php:521
+msgid "To would send the address back to itself."
+msgstr ""
+
+#: includes/class-simple-seo-redirects.php:522
+msgid "There is a redirect from this address already: change that one."
+msgstr ""
+
+#: includes/class-simple-seo-redirects.php:523
+msgid "This redirect is gone."
+msgstr ""
+
+#: includes/class-simple-seo-redirects.php:524
+msgid "The redirect could not be saved."
+msgstr ""
+
+#: includes/class-simple-seo-redirects.php:728
+#: includes/class-simple-seo-redirects.php:739
+#: includes/class-simple-seo-redirects.php:740
+#: includes/views/redirects.php:44
+#: includes/views/tab-redirects.php:20
+msgid "Redirects"
 msgstr ""
 
 #: includes/class-simple-seo-rest.php:61
@@ -3367,7 +3412,7 @@ msgstr ""
 
 #: includes/views/bulk.php:58
 #: includes/views/keywords.php:116
-#: includes/views/monitor.php:145
+#: includes/views/monitor.php:150
 #: includes/views/tab-files.php:174
 msgid "Show"
 msgstr ""
@@ -3542,137 +3587,253 @@ msgstr ""
 msgid "Hidden from search engines on the Indexing tab: only those shown on their own have one."
 msgstr ""
 
-#: includes/views/monitor.php:40
+#: includes/views/monitor.php:41
 msgid "The address is hidden: it is still counted, but listed under Hidden only."
 msgstr ""
 
-#: includes/views/monitor.php:41
+#: includes/views/monitor.php:42
 msgid "The address is listed again."
 msgstr ""
 
-#: includes/views/monitor.php:42
+#: includes/views/monitor.php:43
 msgid "The address is deleted from the list. Asked for again, it comes back."
 msgstr ""
 
-#: includes/views/monitor.php:43
+#: includes/views/monitor.php:44
 msgid "The list is empty."
 msgstr ""
 
-#: includes/views/monitor.php:44
+#: includes/views/monitor.php:45
 msgid "The redirect rule could not be made."
 msgstr ""
 
 #. translators: %s: number of days.
-#: includes/views/monitor.php:53
+#: includes/views/monitor.php:54
 #, php-format
 msgid "The addresses of this site that answered \"Page not found\" (404): how many times they were asked for, when, and where the last visitor came from. An address is kept for %s days after it was last asked for; IP addresses are not kept."
 msgstr ""
 
-#: includes/views/monitor.php:60
+#: includes/views/monitor.php:61
 msgid "The monitor is off: new 404s are not counted."
 msgstr ""
 
-#: includes/views/monitor.php:62
+#: includes/views/monitor.php:63
 msgid "Switch it on on the 404 tab of the settings"
 msgstr ""
 
-#: includes/views/monitor.php:73
+#: includes/views/monitor.php:74
 msgid "Listed"
 msgstr ""
 
-#: includes/views/monitor.php:76
+#: includes/views/monitor.php:77
 msgid "Hidden"
 msgstr ""
 
-#: includes/views/monitor.php:89
-#: includes/views/monitor.php:91
+#: includes/views/monitor.php:90
+#: includes/views/monitor.php:92
 msgid "Search the addresses"
 msgstr ""
 
-#: includes/views/monitor.php:96
+#: includes/views/monitor.php:97
 msgid "First:"
 msgstr ""
 
-#: includes/views/monitor.php:98
-#: includes/views/monitor.php:100
+#: includes/views/monitor.php:99
+#: includes/views/monitor.php:101
 msgid "asked for most"
 msgstr ""
 
-#: includes/views/monitor.php:98
-#: includes/views/monitor.php:100
+#: includes/views/monitor.php:99
+#: includes/views/monitor.php:101
 msgid "asked for last"
 msgstr ""
 
-#: includes/views/monitor.php:105
+#: includes/views/monitor.php:106
 msgid "No address has these words."
 msgstr ""
 
-#: includes/views/monitor.php:105
+#: includes/views/monitor.php:106
 msgid "No address is hidden."
 msgstr ""
 
-#: includes/views/monitor.php:105
+#: includes/views/monitor.php:106
 msgid "Every address is hidden."
 msgstr ""
 
-#: includes/views/monitor.php:105
+#: includes/views/monitor.php:106
 msgid "No page of this site has answered 404 yet."
 msgstr ""
 
-#: includes/views/monitor.php:108
-msgid "Simple SEO makes no redirects: send an address elsewhere with the redirects of your theme or of a redirection plugin."
-msgstr ""
-
-#: includes/views/monitor.php:114
-#: includes/views/monitor.php:128
-msgid "Times"
+#: includes/views/monitor.php:109
+msgid "To send an address elsewhere, switch on the redirects of Simple SEO on the Redirects tab of the settings."
 msgstr ""
 
 #: includes/views/monitor.php:115
 #: includes/views/monitor.php:129
-msgid "First"
+#: includes/views/redirects.php:117
+#: includes/views/redirects.php:139
+msgid "Times"
 msgstr ""
 
 #: includes/views/monitor.php:116
 #: includes/views/monitor.php:130
-msgid "Last"
+msgid "First"
 msgstr ""
 
 #: includes/views/monitor.php:117
 #: includes/views/monitor.php:131
-msgid "Came from"
+#: includes/views/redirects.php:118
+#: includes/views/redirects.php:140
+msgid "Last"
 msgstr ""
 
 #: includes/views/monitor.php:118
+#: includes/views/monitor.php:132
+msgid "Came from"
+msgstr ""
+
+#: includes/views/monitor.php:119
+#: includes/views/redirects.php:119
 msgid "Actions"
 msgstr ""
 
-#: includes/views/monitor.php:141
+#: includes/views/monitor.php:142
+#: includes/views/monitor.php:144
 msgid "Open its redirect"
 msgstr ""
 
-#: includes/views/monitor.php:141
+#: includes/views/monitor.php:142
 msgid "Finish its redirect"
 msgstr ""
 
-#: includes/views/monitor.php:143
+#: includes/views/monitor.php:146
+#: includes/views/monitor.php:148
 msgid "Make a redirect"
 msgstr ""
 
-#: includes/views/monitor.php:145
+#: includes/views/monitor.php:150
 msgid "Hide"
 msgstr ""
 
-#: includes/views/monitor.php:146
+#: includes/views/monitor.php:151
+#: includes/views/redirects.php:149
 msgid "Delete"
 msgstr ""
 
-#: includes/views/monitor.php:175
+#: includes/views/monitor.php:180
 msgid "Clear the list"
 msgstr ""
 
-#: includes/views/monitor.php:176
+#: includes/views/monitor.php:181
 msgid "Delete every address of the list, the hidden ones too?"
+msgstr ""
+
+#: includes/views/redirects.php:19
+msgid "Moved for good (301)"
+msgstr ""
+
+#: includes/views/redirects.php:20
+msgid "Moved for now (302)"
+msgstr ""
+
+#: includes/views/redirects.php:21
+msgid "Moved for now, the same request (307)"
+msgstr ""
+
+#: includes/views/redirects.php:22
+msgid "Moved for good, the same request (308)"
+msgstr ""
+
+#: includes/views/redirects.php:23
+msgid "Gone for good (410)"
+msgstr ""
+
+#: includes/views/redirects.php:24
+msgid "Unavailable for legal reasons (451)"
+msgstr ""
+
+#: includes/views/redirects.php:36
+msgid "The redirect is added."
+msgstr ""
+
+#: includes/views/redirects.php:37
+msgid "The redirect is saved."
+msgstr ""
+
+#: includes/views/redirects.php:38
+msgid "The redirect is deleted."
+msgstr ""
+
+#: includes/views/redirects.php:45
+msgid "A redirect answers an address of this site that opens nothing (404): it sends the visitor and search engines where the page moved, or tells them it is gone. An address that opens a page is not redirected while the page is there."
+msgstr ""
+
+#: includes/views/redirects.php:54
+msgid "Change the redirect"
+msgstr ""
+
+#: includes/views/redirects.php:54
+msgid "Add a redirect"
+msgstr ""
+
+#: includes/views/redirects.php:64
+#: includes/views/redirects.php:114
+msgid "From"
+msgstr ""
+
+#: includes/views/redirects.php:67
+msgid "An address of this site, from the slash after its domain. End it with /* for everything under the path: /old-blog/* answers /old-blog/ and every address under it."
+msgstr ""
+
+#: includes/views/redirects.php:71
+#: includes/views/redirects.php:115
+#: includes/views/redirects.php:131
+msgid "To"
+msgstr ""
+
+#: includes/views/redirects.php:74
+msgid "An address of this site, such as /new-page/, or a whole address elsewhere. After a From that ends in /*, a To that ends in * gets the rest of the address: /old-blog/* to /blog/* sends /old-blog/news/ to /blog/news/. Not needed for a page gone."
+msgstr ""
+
+#: includes/views/redirects.php:85
+msgid "For a page that moved for good, 301: search engines put the new address in place of the old one."
+msgstr ""
+
+#: includes/views/redirects.php:91
+msgid "Save the redirect"
+msgstr ""
+
+#: includes/views/redirects.php:91
+msgid "Add the redirect"
+msgstr ""
+
+#: includes/views/redirects.php:93
+msgid "Cancel"
+msgstr ""
+
+#: includes/views/redirects.php:98
+msgid "The redirects"
+msgstr ""
+
+#: includes/views/redirects.php:102
+#: includes/views/redirects.php:104
+msgid "Search the redirects"
+msgstr ""
+
+#: includes/views/redirects.php:109
+msgid "No redirect has these words."
+msgstr ""
+
+#: includes/views/redirects.php:109
+msgid "There are no redirects yet."
+msgstr ""
+
+#: includes/views/redirects.php:128
+msgid "Left by a page that moved"
+msgstr ""
+
+#: includes/views/redirects.php:142
+msgid "Change"
 msgstr ""
 
 #: includes/views/search-console.php:16
@@ -4830,11 +4991,39 @@ msgstr ""
 #. translators: %s: number of days.
 #: includes/views/tab-monitor.php:22
 #, php-format
-msgid "For each: how many times it was asked for, the first and the last time, where the last visitor came from; no IP addresses. An address is forgotten %s days after it was last asked for. A redirect of the theme or of WordPress answers first, so an address it sends elsewhere is not counted."
+msgid "For each: how many times it was asked for, the first and the last time, where the last visitor came from; no IP addresses. An address is forgotten %s days after it was last asked for. A redirect answers first — of Simple SEO, of the theme or of WordPress — so an address it sends elsewhere is not counted."
 msgstr ""
 
 #: includes/views/tab-monitor.php:26
 msgid "Open the list of pages not found"
+msgstr ""
+
+#: includes/views/tab-redirects.php:25
+msgid "Send addresses of this site that lead nowhere where they moved"
+msgstr ""
+
+#: includes/views/tab-redirects.php:27
+msgid "Your theme already has its own redirects, so those of Simple SEO cannot be switched on."
+msgstr ""
+
+#: includes/views/tab-redirects.php:29
+msgid "A redirect answers only an address that opens nothing on the site (404): from one address to another, or everything under a path to the same place under another one. It can also tell search engines that a page is gone for good (410). The list of redirects is a page of the SEO menu, and the list of pages not found makes one in a click."
+msgstr ""
+
+#: includes/views/tab-redirects.php:31
+msgid "Open the list of redirects"
+msgstr ""
+
+#: includes/views/tab-redirects.php:36
+msgid "Moved pages"
+msgstr ""
+
+#: includes/views/tab-redirects.php:41
+msgid "When the address of a published post, page or term changes, send the old address to the new one"
+msgstr ""
+
+#: includes/views/tab-redirects.php:42
+msgid "A new slug or a new parent leaves a permanent redirect (301); the pages or terms under it move with it. Only while the redirects are on."
 msgstr ""
 
 #: includes/views/tab-schema.php:21

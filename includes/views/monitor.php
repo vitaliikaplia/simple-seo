@@ -9,6 +9,7 @@
  * @var bool                                                                  $enabled Whether 404s are counted.
  * @var array<string, int>                                                    $rules   The redirect rules of WP Base of the addresses shown: address => ID.
  * @var bool                                                                  $theme   Whether the theme has the redirect rules of WP Base.
+ * @var array<string, int>|null                                               $own     The redirects of Simple SEO of the addresses shown, address => ID; null while they are off or the user cannot make them.
  * @var string                                                                $nonce   Nonce action of the forms.
  * @var string                                                                $done    What the last form did.
  */
@@ -104,8 +105,8 @@ $simple_seo_pages = (int) ceil( $found['total'] / Simple_SEO_Monitor::PER_PAGE )
 	<?php if ( ! $found['rows'] ) : ?>
 		<p><?php echo esc_html( '' !== $view['s'] ? __( 'No address has these words.', 'simple-seo' ) : ( $view['hidden'] ? __( 'No address is hidden.', 'simple-seo' ) : ( $hidden ? __( 'Every address is hidden.', 'simple-seo' ) : __( 'No page of this site has answered 404 yet.', 'simple-seo' ) ) ) ); ?></p>
 	<?php else : ?>
-		<?php if ( ! $theme ) : ?>
-			<p class="description"><?php esc_html_e( 'Simple SEO makes no redirects: send an address elsewhere with the redirects of your theme or of a redirection plugin.', 'simple-seo' ); ?></p>
+		<?php if ( ! $theme && ! Simple_SEO_Redirects::active() ) : ?>
+			<p class="description"><?php esc_html_e( 'To send an address elsewhere, switch on the redirects of Simple SEO on the Redirects tab of the settings.', 'simple-seo' ); ?></p>
 		<?php endif; ?>
 		<table class="widefat striped simple-seo-404-table">
 			<thead>
@@ -139,6 +140,10 @@ $simple_seo_pages = (int) ceil( $found['total'] / Simple_SEO_Monitor::PER_PAGE )
 							<?php
 							if ( $simple_seo_rule ) {
 								printf( '<a href="%1$s">%2$s</a>', esc_url( (string) get_edit_post_link( $simple_seo_rule ) ), esc_html( 'publish' === get_post_status( $simple_seo_rule ) ? __( 'Open its redirect', 'simple-seo' ) : __( 'Finish its redirect', 'simple-seo' ) ) );
+							} elseif ( isset( $own[ $simple_seo_row['url'] ] ) ) {
+								printf( '<a class="simple-seo-404-action" href="%1$s">%2$s</a>', esc_url( Simple_SEO_Redirects::page_url( array( 'edit' => $own[ $simple_seo_row['url'] ] ) ) ), esc_html__( 'Open its redirect', 'simple-seo' ) );
+							} elseif ( null !== $own ) {
+								printf( '<a class="simple-seo-404-action" href="%1$s">%2$s</a>', esc_url( Simple_SEO_Redirects::page_url( array( 'source' => rawurldecode( $simple_seo_row['url'] ) ) ) ), esc_html__( 'Make a redirect', 'simple-seo' ) );
 							} elseif ( Simple_SEO_Monitor::rules_available() ) {
 								echo $simple_seo_form( 'redirect', $simple_seo_row['id'], __( 'Make a redirect', 'simple-seo' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
 							}

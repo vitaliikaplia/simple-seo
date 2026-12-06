@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<p class="description">
 					<?php
 					/* translators: %s: number of days. */
-					echo esc_html( sprintf( __( 'For each: how many times it was asked for, the first and the last time, where the last visitor came from; no IP addresses. An address is forgotten %s days after it was last asked for. A redirect of the theme or of WordPress answers first, so an address it sends elsewhere is not counted.', 'simple-seo' ), number_format_i18n( Simple_SEO_Monitor::DAYS ) ) );
+					echo esc_html( sprintf( __( 'For each: how many times it was asked for, the first and the last time, where the last visitor came from; no IP addresses. An address is forgotten %s days after it was last asked for. A redirect answers first — of Simple SEO, of the theme or of WordPress — so an address it sends elsewhere is not counted.', 'simple-seo' ), number_format_i18n( Simple_SEO_Monitor::DAYS ) ) );
 					?>
 				</p>
 				<?php if ( current_user_can( Simple_SEO_Access::CAP_REPORTS ) ) : ?>

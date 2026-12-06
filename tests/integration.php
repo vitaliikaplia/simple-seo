@@ -9924,6 +9924,9 @@ MD === $sseo_val,
 	// ------------------------------------------------------------------------------------------
 	sseo_section( 'Pages not found' );
 
+	// The redirects of Simple SEO off, whatever a run stopped halfway left: they change the list of 404s.
+	delete_option( Simple_SEO_Redirects::OPTION );
+	Simple_SEO_Settings::flush();
 	$sseo_db    = $GLOBALS['wpdb'];
 	$sseo_table = Simple_SEO_Monitor::table();
 	$sseo_has   = static fn(): bool => (bool) $sseo_db->get_var( $sseo_db->prepare( 'SHOW TABLES LIKE %s', Simple_SEO_Monitor::table() ) );
@@ -10243,7 +10246,7 @@ MD === $sseo_val,
 	$_GET = array();
 	sseo_check(
 		'without the redirect rules of WP Base: no button, a word on where redirects are made; nothing counted yet, and nothing to clear',
-		! str_contains( $sseo_html, 'value="redirect"' ) && str_contains( $sseo_html, 'Simple SEO makes no redirects' ) && str_contains( $sseo_html2, 'No page of this site has answered 404 yet.' ) && ! str_contains( $sseo_html2, 'value="clear"' ) && str_contains( $sseo_html3, 'No address is hidden.' ),
+		! str_contains( $sseo_html, 'value="redirect"' ) && ! str_contains( $sseo_html, 'Make a redirect' ) && str_contains( $sseo_html, 'switch on the redirects of Simple SEO on the Redirects tab' ) && str_contains( $sseo_html2, 'No page of this site has answered 404 yet.' ) && ! str_contains( $sseo_html2, 'value="clear"' ) && str_contains( $sseo_html3, 'No address is hidden.' ),
 		$sseo_html
 	);
 	for ( $sseo_i = 0; $sseo_i <= Simple_SEO_Monitor::PER_PAGE; $sseo_i++ ) {
@@ -10315,6 +10318,624 @@ MD === $sseo_val,
 	flush_rewrite_rules( false );
 	Simple_SEO_Monitor::hit( '/d/' );
 	delete_option( Simple_SEO_Monitor::OPTION );
+	wp_set_current_user( 0 );
+
+	// ------------------------------------------------------------------------------------------
+	sseo_section( 'Redirects' );
+
+	wp_set_current_user( $sseo_u['administrator'] );
+	delete_option( Simple_SEO_Redirects::OPTION );
+	Simple_SEO_Settings::flush();
+	$sseo_rtable = Simple_SEO_Redirects::table();
+	$sseo_rhas   = static fn(): bool => (bool) $sseo_db->get_var( $sseo_db->prepare( 'SHOW TABLES LIKE %s', Simple_SEO_Redirects::table() ) );
+	$sseo_db->query( "DROP TABLE IF EXISTS {$sseo_rtable}" );
+	update_option( Simple_SEO_Redirects::DB_OPTION, Simple_SEO_Redirects::DB_VERSION, false );
+	Simple_SEO_Redirects::install();
+	$sseo_vals = array( $sseo_rhas() );
+	delete_option( Simple_SEO_Redirects::DB_OPTION );
+	Simple_SEO_Plugin::activate();
+	$sseo_vals[] = $sseo_rhas();
+	$sseo_vals[] = $sseo_db->get_var( $sseo_db->prepare( 'SELECT autoload FROM ' . $sseo_db->options . ' WHERE option_name = %s', Simple_SEO_Redirects::DB_OPTION ) );
+	$sseo_vals[] = array_column( (array) $sseo_db->get_results( "SHOW INDEX FROM {$sseo_rtable}", ARRAY_A ), 'Non_unique', 'Key_name' );
+	$sseo_vals[] = get_option( Simple_SEO_Redirects::DB_OPTION );
+	sseo_check(
+		'the table: made once for each version of it (activation makes it), the version in a row read only then; one rule an address, by the hash of it',
+		array( false, true ) === array_slice( $sseo_vals, 0, 2 ) && null !== $sseo_vals[2] && ! in_array( $sseo_vals[2], wp_autoload_values_to_autoload(), true ) && Simple_SEO_Redirects::DB_VERSION === $sseo_vals[4] && array( 'PRIMARY' => '0', 'source_hash' => '0' ) == $sseo_vals[3], // phpcs:ignore Universal.Operators.StrictComparisons -- the order of the indexes.
+		$sseo_vals
+	);
+	sseo_check(
+		'the hooks: before WordPress guesses a page and before the theme (10); the addresses of posts and terms before and after they are saved; off by default, the moved pages on, the tiny row autoloaded',
+		9 === has_action( 'template_redirect', array( Simple_SEO_Redirects::class, 'serve' ) ) && 10 === has_action( 'pre_post_update', array( Simple_SEO_Redirects::class, 'remember_post' ) ) && 10 === has_action( 'post_updated', array( Simple_SEO_Redirects::class, 'post_moved' ) )
+			&& 10 === has_action( 'edit_terms', array( Simple_SEO_Redirects::class, 'remember_term' ) ) && 10 === has_action( 'edited_term', array( Simple_SEO_Redirects::class, 'term_moved' ) )
+			&& array( 'enabled' => false, 'moved' => true ) === Simple_SEO_Settings::defaults( Simple_SEO_Redirects::OPTION ) && true === Simple_SEO_Settings::registered()[ Simple_SEO_Redirects::OPTION ]['autoload']
+			&& array( 'enabled' => true, 'moved' => false ) === Simple_SEO_Redirects::sanitize( array( 'enabled' => '1', 'moved' => '0' ) ) && array( 'enabled' => false, 'moved' => false ) === Simple_SEO_Redirects::sanitize( array() ) && ! Simple_SEO_Redirects::active()
+	);
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => true, 'moved' => false ) );
+	$sseo_vals = array( Simple_SEO_Redirects::active(), Simple_SEO_Redirects::moving() );
+	add_filter( 'simple_seo_theme_redirects', '__return_true' );
+	$sseo_vals[] = Simple_SEO_Redirects::active();
+	$sseo_vals[] = Simple_SEO_Redirects::sanitize( array() );
+	remove_filter( 'simple_seo_theme_redirects', '__return_true' );
+	register_post_type( Simple_SEO_Monitor::RULES, array( 'public' => false ) );
+	$sseo_vals[] = Simple_SEO_Redirects::theme_rules();
+	unregister_post_type( Simple_SEO_Monitor::RULES );
+	$sseo_vals[] = Simple_SEO_Redirects::theme_rules();
+	sseo_check(
+		'on while switched on, unless the theme has redirects of its own (the post type of WP Base, or the filter): then off, and the form cannot change what was saved',
+		array( true, false, false, array( 'enabled' => true, 'moved' => false ), true, false ) === $sseo_vals,
+		$sseo_vals
+	);
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => true, 'moved' => true ) );
+
+	// Addresses.
+	$sseo_host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+	$sseo_vals = array(
+		Simple_SEO_Redirects::key( '/Old-Page/?utm_source=x&b=2&FBCLID=3&a=1#part' ),
+		Simple_SEO_Redirects::key( 'old-page' ),
+		Simple_SEO_Redirects::key( 'https://' . strtoupper( $sseo_host ) . '/a//b/' ),
+		Simple_SEO_Redirects::key( '//' . $sseo_host . '/c/' ),
+		Simple_SEO_Redirects::key( 'https://elsewhere.example/a/' ),
+		Simple_SEO_Redirects::key( 'ftp://' . $sseo_host . '/a/' ),
+		Simple_SEO_Redirects::key( '/%D0%A1%D1%82%D0%B0%D1%80%D0%B5/' ),
+		Simple_SEO_Redirects::key( '/Old/Blog/*?x=1' ),
+		Simple_SEO_Redirects::key( '/*' ),
+		Simple_SEO_Redirects::key( '/' ),
+		Simple_SEO_Redirects::key( "/a\x01b/" ),
+		Simple_SEO_Redirects::key( '' ),
+		Simple_SEO_Redirects::key( '/?utm_source=x' ),
+		mb_strlen( Simple_SEO_Redirects::key( '/' . str_repeat( 'я', 3000 ) ) ),
+	);
+	sseo_check(
+		'the key of an address: the path from the domain, decoded, lower case, no slash at the end; the arguments without trackers, sorted; an address elsewhere or not http is none; "/*" keeps no arguments, alone it is none',
+		array( '/old-page?a=1&b=2', '/old-page', '/a/b', '/c', '', '', '/старе', '/old/blog/*', '', '/', '/ab', '', '/', 2048 ) === $sseo_vals,
+		$sseo_vals
+	);
+	$sseo_vals = array( Simple_SEO_Redirects::candidates( '/Blog/2020/Post/?p=1' ), Simple_SEO_Redirects::candidates( '/' ), Simple_SEO_Redirects::candidates( '/a/*' ), Simple_SEO_Redirects::candidates( 'https://elsewhere.example/a/' ) );
+	sseo_check(
+		'the rules that may answer an address, the closest first: with its arguments, the path, then "/*" of it and of each path above it',
+		array( array( '/blog/2020/post?p=1', '/blog/2020/post', '/blog/2020/post/*', '/blog/2020/*', '/blog/*' ), array( '/' ), array(), array() ) === $sseo_vals,
+		$sseo_vals
+	);
+	$sseo_vals = array(
+		Simple_SEO_Redirects::clean_target( ' /new page/ ' ),
+		Simple_SEO_Redirects::clean_target( 'https://elsewhere.example/x?a=1&b=2' ),
+		Simple_SEO_Redirects::clean_target( 'javascript:alert(1)' ),
+		Simple_SEO_Redirects::clean_target( '//evil.example/' ),
+		Simple_SEO_Redirects::clean_target( 'new-page' ),
+		Simple_SEO_Redirects::clean_target( "/a\x00b/" ),
+	);
+	sseo_check( 'where a rule may send: a path of this site or an http(s) address, cleaned', array( '/new%20page/', 'https://elsewhere.example/x?a=1&b=2', '', '', '', '/ab/' ) === $sseo_vals, $sseo_vals );
+
+	// The rules.
+	$sseo_db->query( "TRUNCATE {$sseo_rtable}" );
+	$sseo_changed = array();
+	$sseo_on_change = static function ( array $sources ) use ( &$sseo_changed ): void {
+		$sseo_changed[] = $sources;
+	};
+	add_action( 'simple_seo_redirects_changed', $sseo_on_change );
+	$sseo_err = static fn( $saved ): string => is_wp_error( $saved ) ? substr( $saved->get_error_code(), strlen( 'simple_seo_redirect_' ) ) : (string) $saved;
+	$sseo_vals = array();
+	foreach (
+		array(
+			array( '', '/x/', 301 ),
+			array( '/', '/x/', 301 ),
+			array( '/*', '/x/', 301 ),
+			array( '/a*b/', '/x/', 301 ),
+			array( 'https://elsewhere.example/a/', '/x/', 301 ),
+			array( '/a/', '/x/', 200 ),
+			array( '/a/', '', 301 ),
+			array( '/a/', 'javascript:alert(1)', 302 ),
+			array( '/a/', '/x*/y/', 301 ),
+			array( '/a/', '/x/*', 301 ),
+			array( '/a/', '/A', 301 ),
+			array( '/a/', home_url( '/a/' ), 301 ),
+			array( '/old/*', '/old/', 301 ),
+			array( '/old/*', '/old/new/*', 301 ),
+		) as $sseo_case
+	) {
+		$sseo_vals[] = $sseo_err( Simple_SEO_Redirects::save( array( 'source' => $sseo_case[0], 'target' => $sseo_case[1], 'code' => $sseo_case[2] ) ) );
+	}
+	sseo_check(
+		'a rule refused: From not of this site, the home page, every address or a * inside; an answer not offered; To none, not http, a * inside or after a From without /*; an address sent to itself, or under the path it sends away from',
+		array( 'source', 'source', 'source', 'source', 'source', 'code', 'target', 'target', 'target', 'star', 'loop', 'loop', 'loop', 'loop' ) === $sseo_vals && 0 === (int) $sseo_db->get_var( "SELECT COUNT(*) FROM {$sseo_rtable}" ) && array() === $sseo_changed,
+		$sseo_vals
+	);
+	$sseo_r1 = Simple_SEO_Redirects::save( array( 'source' => '/Old-Page/', 'target' => '/new-page/', 'code' => '301' ) );
+	$sseo_r2 = Simple_SEO_Redirects::save( array( 'source' => '/old-blog/*', 'target' => '/blog/*', 'code' => 308 ) );
+	$sseo_r3 = Simple_SEO_Redirects::save( array( 'source' => '/old-blog/keep/*', 'target' => '/kept/', 'code' => 302 ) );
+	$sseo_r4 = Simple_SEO_Redirects::save( array( 'source' => '/gone/', 'target' => '/ignored/', 'code' => 410 ) );
+	$sseo_r5 = Simple_SEO_Redirects::save( array( 'source' => '/q/?Lang=en&utm_source=x', 'target' => 'https://elsewhere.example/en/', 'code' => 307 ) );
+	$sseo_r6 = Simple_SEO_Redirects::save( array( 'source' => '/q/', 'target' => '/q-all/?from=q', 'code' => 301 ) );
+	$sseo_vals = array(
+		$sseo_err( Simple_SEO_Redirects::save( array( 'source' => '/old-page', 'target' => '/other/' ) ) ),
+		$sseo_err( Simple_SEO_Redirects::save( array( 'source' => '/x/', 'target' => '/y/' ), 999999 ) ),
+		Simple_SEO_Redirects::row( (int) $sseo_r1 ),
+		Simple_SEO_Redirects::row( (int) $sseo_r4 )['target'] ?? null,
+		count( $sseo_changed ),
+		$sseo_changed[0] ?? null,
+	);
+	sseo_check(
+		'rules saved by their key, by hand; a second from the same address refused, a rule gone said so; a page gone keeps no To; each change is announced for page caches',
+		is_int( $sseo_r1 ) && is_int( $sseo_r6 ) && 'exists' === $sseo_vals[0] && 'missing' === $sseo_vals[1]
+			&& array( '/old-page', '/new-page/', 301, 'manual', 0, '' ) === array( $sseo_vals[2]['source'], $sseo_vals[2]['target'], $sseo_vals[2]['code'], $sseo_vals[2]['origin'], $sseo_vals[2]['hits'], $sseo_vals[2]['last_hit'] ) && '' === $sseo_vals[3]
+			&& 6 === $sseo_vals[4] && array( '/old-page' ) === $sseo_vals[5],
+		$sseo_vals
+	);
+	$sseo_site = rtrim( home_url(), '/' );
+	$sseo_site = (string) wp_parse_url( $sseo_site, PHP_URL_SCHEME ) . '://' . $sseo_host . ( wp_parse_url( home_url(), PHP_URL_PORT ) ? ':' . wp_parse_url( home_url(), PHP_URL_PORT ) : '' );
+	$sseo_vals = array();
+	foreach ( array( '/old-page', '/OLD-PAGE/?utm_source=news#x', '/old-blog/', '/old-blog', '/old-blog/news/Item/', '/old-blog/news/Item', '/old-blog/keep/a/b/', '/gone/?x=1', '/q/?lang=en', '/q/?a=1', '/q/', '/nothing/', '/', '/blog/old-page/' ) as $sseo_uri ) {
+		$sseo_vals[ $sseo_uri ] = Simple_SEO_Redirects::resolve( $sseo_uri );
+	}
+	$sseo_expect = array(
+		'/old-page'                    => array( 'id' => $sseo_r1, 'code' => 301, 'location' => $sseo_site . '/new-page/' ),
+		'/OLD-PAGE/?utm_source=news#x' => array( 'id' => $sseo_r1, 'code' => 301, 'location' => $sseo_site . '/new-page/?utm_source=news' ),
+		'/old-blog/'                   => array( 'id' => $sseo_r2, 'code' => 308, 'location' => $sseo_site . '/blog/' ),
+		'/old-blog'                    => array( 'id' => $sseo_r2, 'code' => 308, 'location' => $sseo_site . '/blog/' ),
+		'/old-blog/news/Item/'         => array( 'id' => $sseo_r2, 'code' => 308, 'location' => $sseo_site . '/blog/news/Item/' ),
+		'/old-blog/news/Item'          => array( 'id' => $sseo_r2, 'code' => 308, 'location' => $sseo_site . '/blog/news/Item' ),
+		'/old-blog/keep/a/b/'          => array( 'id' => $sseo_r3, 'code' => 302, 'location' => $sseo_site . '/kept/' ),
+		'/gone/?x=1'                   => array( 'id' => $sseo_r4, 'code' => 410, 'location' => '' ),
+		'/q/?lang=en'                  => array( 'id' => $sseo_r5, 'code' => 307, 'location' => 'https://elsewhere.example/en/' ),
+		'/q/?a=1'                      => array( 'id' => $sseo_r6, 'code' => 301, 'location' => $sseo_site . '/q-all/?from=q' ),
+		'/q/'                          => array( 'id' => $sseo_r6, 'code' => 301, 'location' => $sseo_site . '/q-all/?from=q' ),
+		'/nothing/'                    => null,
+		'/'                            => null,
+		'/blog/old-page/'              => null,
+	);
+	sseo_check(
+		'the answer: the closest rule (the address with its arguments, the path, the deepest /*); the rest of the path after /* where To ends in *, as asked; the arguments go along unless the rule or To has some; a page gone sends nowhere; no rule, none',
+		$sseo_expect === $sseo_vals,
+		$sseo_vals
+	);
+	$sseo_db->insert( $sseo_rtable, array( 'source_hash' => md5( '/self' ), 'source' => '/self', 'target' => '/Self/', 'code' => 301, 'created' => gmdate( 'Y-m-d H:i:s' ) ) );
+	$sseo_db->insert( $sseo_rtable, array( 'source_hash' => md5( '/empty' ), 'source' => '/empty', 'target' => '', 'code' => 301, 'created' => gmdate( 'Y-m-d H:i:s' ) ) );
+	sseo_check( 'a rule that would send an address to itself, or nowhere with a redirect, answers nothing', null === Simple_SEO_Redirects::resolve( '/self/' ) && null === Simple_SEO_Redirects::resolve( '/empty' ) );
+
+	// Chains and loops.
+	$sseo_a = Simple_SEO_Redirects::save( array( 'source' => '/chain-a/', 'target' => '/chain-b/' ) );
+	$sseo_b = Simple_SEO_Redirects::save( array( 'source' => '/chain-b/', 'target' => '/chain-c/' ) );
+	$sseo_vals = array( Simple_SEO_Redirects::row( (int) $sseo_a )['target'] ?? null );
+	$sseo_x = Simple_SEO_Redirects::save( array( 'source' => '/loop-x/', 'target' => '/loop-y/' ) );
+	$sseo_y = Simple_SEO_Redirects::save( array( 'source' => '/loop-y/', 'target' => '/loop-x/' ) );
+	$sseo_vals[] = Simple_SEO_Redirects::row( (int) $sseo_x );
+	$sseo_vals[] = Simple_SEO_Redirects::row( (int) $sseo_y )['target'] ?? null;
+	$sseo_star   = Simple_SEO_Redirects::save( array( 'source' => '/star-old/*', 'target' => '/chain-d/*' ) );
+	Simple_SEO_Redirects::save( array( 'source' => '/chain-d/', 'target' => '/chain-e/' ) );
+	$sseo_vals[] = Simple_SEO_Redirects::row( (int) $sseo_star )['target'] ?? null;
+	sseo_check(
+		'no chains: a rule to an address that now redirects sends where that one sends; no loops: a rule back to an address deletes the one from it; a To with * is left as it is',
+		'/chain-c/' === $sseo_vals[0] && null === $sseo_vals[1] && '/loop-x/' === $sseo_vals[2] && '/chain-d/*' === $sseo_vals[3],
+		$sseo_vals
+	);
+	$sseo_vals = array( Simple_SEO_Redirects::delete( (int) $sseo_b ), Simple_SEO_Redirects::row( (int) $sseo_b ), Simple_SEO_Redirects::delete( (int) $sseo_b ), end( $sseo_changed ) );
+	sseo_check( 'delete a rule, announced; one gone, false', array( true, null, false, array( '/chain-b' ) ) === $sseo_vals, $sseo_vals );
+
+	// The list.
+	$sseo_vals = array( Simple_SEO_Redirects::rows( 'OLD-BLOG' ), Simple_SEO_Redirects::rows( 'new-page' )['total'], Simple_SEO_Redirects::rows( '', 2, 3 ), Simple_SEO_Redirects::rows()['total'], array_column( Simple_SEO_Redirects::rows( '', 1, 100 )['rows'], 'id' ) );
+	sseo_check(
+		'the list: the newest first, a search in From (any case) and To, paged',
+		2 === $sseo_vals[0]['total'] && array( '/old-blog/keep/*', '/old-blog/*' ) === array_column( $sseo_vals[0]['rows'], 'source' ) && 1 === $sseo_vals[1] && array_slice( $sseo_vals[4], 3, 3 ) === array_column( $sseo_vals[2]['rows'], 'id' ) && 6 <= count( $sseo_vals[4] ) && $sseo_vals[3] === (int) $sseo_db->get_var( "SELECT COUNT(*) FROM {$sseo_rtable}" ),
+		$sseo_vals
+	);
+	sseo_check(
+		'the rules of the addresses the monitor kept, by their key',
+		array( '/Old-Page/' => $sseo_r1, '/gone/' => $sseo_r4 ) === Simple_SEO_Redirects::for_addresses( array( '/Old-Page/', '/gone/', '/nothing/', 'https://elsewhere.example/a/' ) ) && array() === Simple_SEO_Redirects::for_addresses( array() )
+	);
+
+	// Answering a request.
+	$sseo_redirected = null;
+	// The last word of wp_redirect() before its headers: where, the code and by whom; then no exit.
+	$sseo_catch      = static function ( $by, $status, $location ) use ( &$sseo_redirected ) {
+		$sseo_redirected = array( $location, $status, $by );
+		throw new RuntimeException( 'redirected' );
+	};
+	$sseo_serve      = static function ( string $uri, string $method = 'GET', ?WP_Query $query = null ) use ( &$sseo_redirected ): ?array {
+		$sseo_redirected             = null;
+		$sseo_kept                   = array( $GLOBALS['wp_query'], $_SERVER['REQUEST_URI'] ?? null, $_SERVER['REQUEST_METHOD'] ?? null );
+		if ( null === $query ) {
+			// WordPress marks a main query that found nothing as a 404 (WP::handle_404()).
+			$query = sseo_query( array( 'pagename' => 'sseo-nothing-here' ) );
+			$query->set_404();
+		}
+		$GLOBALS['wp_query']         = $query;
+		$_SERVER['REQUEST_URI']      = $uri;
+		$_SERVER['REQUEST_METHOD']   = $method;
+		try {
+			Simple_SEO_Redirects::serve();
+		} catch ( RuntimeException $sseo_e ) {
+			unset( $sseo_e );
+		} finally {
+			[ $GLOBALS['wp_query'], $_SERVER['REQUEST_URI'], $_SERVER['REQUEST_METHOD'] ] = $sseo_kept;
+		}
+
+		return $sseo_redirected;
+	};
+	$sseo_answered = new ReflectionProperty( Simple_SEO_Redirects::class, 'answered' );
+	$sseo_cli_redirect = has_filter( 'wp_redirect', 'WP_CLI\\Utils\\wp_redirect_handler' );
+	if ( false !== $sseo_cli_redirect ) {
+		remove_filter( 'wp_redirect', 'WP_CLI\\Utils\\wp_redirect_handler', $sseo_cli_redirect );
+	}
+	add_filter( 'x_redirect_by', $sseo_catch, 1, 3 );
+	$sseo_vals = array( $sseo_serve( '/old-page/?utm_source=x' ), $sseo_answered->getValue(), Simple_SEO_Redirects::row( (int) $sseo_r1 ) );
+	$sseo_answered->setValue( null, false );
+	$sseo_vals[] = $sseo_serve( '/old-page/', 'POST' );
+	$sseo_vals[] = $sseo_serve( '/old-page/', 'GET', sseo_query( array( 'p' => $sseo['posts']['bc'] ) ) );
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => false, 'moved' => true ) );
+	$sseo_vals[] = $sseo_serve( '/old-page/' );
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => true, 'moved' => true ) );
+	$sseo_vals[] = $sseo_serve( '/nothing/' );
+	$sseo_vals[] = $sseo_answered->getValue();
+	sseo_check(
+		'a GET or HEAD of an address not found: the redirect with its code, by Simple SEO, counted with its time; nothing for a POST, a page found, the redirects off, or no rule',
+		array( $sseo_site . '/new-page/?utm_source=x', 301, 'Simple SEO' ) === $sseo_vals[0] && true === $sseo_vals[1] && 1 === $sseo_vals[2]['hits'] && '' !== $sseo_vals[2]['last_hit']
+			&& null === $sseo_vals[3] && null === $sseo_vals[4] && null === $sseo_vals[5] && null === $sseo_vals[6] && false === $sseo_vals[7],
+		$sseo_vals
+	);
+	$sseo_status = array();
+	$sseo_status_of = static function ( $header, $code ) use ( &$sseo_status ) {
+		$sseo_status[] = (int) $code;
+		return $header;
+	};
+	add_filter( 'status_header', $sseo_status_of, 10, 2 );
+	$sseo_vals = array( $sseo_serve( '/gone/', 'HEAD' ), $sseo_answered->getValue(), has_filter( 'do_redirect_guess_404_permalink', '__return_false' ), Simple_SEO_Redirects::row( (int) $sseo_r4 )['hits'] ?? null );
+	remove_filter( 'status_header', $sseo_status_of, 10 );
+	$sseo_hits = (int) $sseo_db->get_var( 'SELECT COUNT(*) FROM ' . Simple_SEO_Monitor::table() );
+	$GLOBALS['wp_query'] = sseo_query( array( 'pagename' => 'sseo-nothing-here' ) );
+	$GLOBALS['wp_query']->set_404();
+	$_SERVER['REQUEST_URI'] = '/gone/';
+	Simple_SEO_Monitor::record();
+	$sseo_vals[] = (int) $sseo_db->get_var( 'SELECT COUNT(*) FROM ' . Simple_SEO_Monitor::table() ) - $sseo_hits;
+	$sseo_answered->setValue( null, false );
+	Simple_SEO_Monitor::record();
+	$sseo_vals[] = (int) $sseo_db->get_var( 'SELECT COUNT(*) FROM ' . Simple_SEO_Monitor::table() ) - $sseo_hits;
+	$sseo_db->query( $sseo_db->prepare( 'DELETE FROM ' . Simple_SEO_Monitor::table() . ' WHERE url = %s', '/gone/' ) );
+	remove_filter( 'do_redirect_guess_404_permalink', '__return_false' );
+	$GLOBALS['wp_query'] = $GLOBALS['wp_the_query'];
+	sseo_check(
+		'a page gone: no redirect, the page of a 404 with its code and no guess of another page; counted by the rule, not by the monitor of 404s',
+		null === $sseo_vals[0] && true === $sseo_vals[1] && false !== $sseo_vals[2] && 1 === $sseo_vals[3] && 0 === $sseo_vals[4] && 1 === $sseo_vals[5] && array( 410 ) === $sseo_status,
+		array( $sseo_vals, $sseo_status )
+	);
+
+	// Posts and terms that move.
+	$sseo_db->query( "TRUNCATE {$sseo_rtable}" );
+	$sseo_mv   = wp_insert_post( array( 'post_title' => 'Redirect Move', 'post_name' => 'redirect-move', 'post_status' => 'publish' ) );
+	$sseo_mpar = wp_insert_post( array( 'post_title' => 'Redirect Parent', 'post_name' => 'redirect-parent', 'post_type' => 'page', 'post_status' => 'publish' ) );
+	$sseo_mch  = wp_insert_post( array( 'post_title' => 'Redirect Child', 'post_name' => 'redirect-child', 'post_type' => 'page', 'post_status' => 'publish', 'post_parent' => $sseo_mpar ) );
+	$sseo_mdr  = wp_insert_post( array( 'post_title' => 'Redirect Draft', 'post_name' => 'redirect-draft', 'post_status' => 'draft' ) );
+	array_push( $sseo['posts'], $sseo_mv, $sseo_mpar, $sseo_mch, $sseo_mdr );
+	wp_update_post( array( 'ID' => $sseo_mv, 'post_name' => 'redirect-moved' ) );
+	wp_update_post( array( 'ID' => $sseo_mpar, 'post_name' => 'redirect-parent-new' ) );
+	wp_update_post( array( 'ID' => $sseo_mdr, 'post_name' => 'redirect-draft-new' ) );
+	wp_update_post( array( 'ID' => $sseo_mv, 'post_title' => 'Redirect Move, the title only' ) );
+	$sseo_vals = array_map( static fn( array $row ): array => array( $row['source'], $row['target'], $row['code'], $row['origin'] ), Simple_SEO_Redirects::rows()['rows'] );
+	sseo_check(
+		'a published post with a new slug: 301 from the old address to the new one; a page with pages under it: those too, by /*; a draft, or a change that keeps the address: none',
+		array(
+			array( '/redirect-parent/*', '/redirect-parent-new/*', 301, 'moved' ),
+			array( '/redirect-parent', '/redirect-parent-new/', 301, 'moved' ),
+			array( '/redirect-move', '/redirect-moved/', 301, 'moved' ),
+		) === $sseo_vals && $sseo_site . '/redirect-parent-new/redirect-child/' === ( Simple_SEO_Redirects::resolve( '/redirect-parent/redirect-child/' )['location'] ?? '' ),
+		$sseo_vals
+	);
+	wp_update_post( array( 'ID' => $sseo_mv, 'post_name' => 'redirect-move' ) );
+	$sseo_vals = array_map( static fn( array $row ): array => array( $row['source'], $row['target'] ), Simple_SEO_Redirects::rows()['rows'] );
+	sseo_check(
+		'moved back: the rule from the old address is gone (it opens again), and the new one sends back',
+		array( array( '/redirect-moved', '/redirect-move/' ), array( '/redirect-parent/*', '/redirect-parent-new/*' ), array( '/redirect-parent', '/redirect-parent-new/' ) ) === $sseo_vals,
+		$sseo_vals
+	);
+	$sseo_mterm = wp_insert_term( 'Redirect Topic', 'category', array( 'slug' => 'redirect-topic' ) );
+	$sseo_msub  = wp_insert_term( 'Redirect Sub', 'category', array( 'slug' => 'redirect-sub', 'parent' => $sseo_mterm['term_id'] ) );
+	$sseo['terms'][] = array( $sseo_msub['term_id'], 'category' );
+	$sseo['terms'][] = array( $sseo_mterm['term_id'], 'category' );
+	$sseo_old = (string) wp_parse_url( (string) get_term_link( (int) $sseo_mterm['term_id'], 'category' ), PHP_URL_PATH );
+	wp_update_term( (int) $sseo_mterm['term_id'], 'category', array( 'slug' => 'redirect-topics' ) );
+	$sseo_new = (string) wp_parse_url( (string) get_term_link( (int) $sseo_mterm['term_id'], 'category' ), PHP_URL_PATH );
+	wp_update_term( (int) $sseo_msub['term_id'], 'category', array( 'name' => 'Redirect Sub renamed' ) );
+	$sseo_vals = array( $sseo_old, $sseo_new, Simple_SEO_Redirects::resolve( $sseo_old )['location'] ?? '', Simple_SEO_Redirects::resolve( $sseo_old . 'redirect-sub/' )['location'] ?? '', Simple_SEO_Redirects::rows()['total'] );
+	sseo_check(
+		'a term with a new slug: its old address and those of the terms under it go to the new ones; a new name keeps the address and leaves none',
+		$sseo_old !== $sseo_new && $sseo_site . $sseo_new === $sseo_vals[2] && $sseo_site . $sseo_new . 'redirect-sub/' === $sseo_vals[3] && 5 === $sseo_vals[4],
+		$sseo_vals
+	);
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => true, 'moved' => false ) );
+	wp_update_post( array( 'ID' => $sseo_mv, 'post_name' => 'redirect-move-off' ) );
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => false, 'moved' => true ) );
+	wp_update_post( array( 'ID' => $sseo_mv, 'post_name' => 'redirect-move-off2' ) );
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => true, 'moved' => true ) );
+	add_filter( 'simple_seo_theme_redirects', '__return_true' );
+	wp_update_post( array( 'ID' => $sseo_mv, 'post_name' => 'redirect-move-off3' ) );
+	remove_filter( 'simple_seo_theme_redirects', '__return_true' );
+	sseo_check( 'no redirect left while the moved pages are off, the redirects are off, or the theme has its own', 5 === Simple_SEO_Redirects::rows()['total'] );
+	// A private post has a pretty address too (a draft's is ?p=), but nobody outside could open it.
+	$sseo_pv = wp_insert_post( array( 'post_title' => 'Redirect Private', 'post_name' => 'redirect-private', 'post_status' => 'private' ) );
+	$sseo['posts'][] = $sseo_pv;
+	wp_update_post( array( 'ID' => $sseo_pv, 'post_name' => 'redirect-public', 'post_status' => 'publish' ) );
+	sseo_check( 'a private post published at another address: no redirect from where nobody could see it', 5 === Simple_SEO_Redirects::rows()['total'], Simple_SEO_Redirects::rows()['rows'] );
+	wp_update_post( array( 'ID' => $sseo_pv, 'post_status' => 'draft' ) );
+	sseo_check( 'a published post taken back to a draft: no redirect to the address of a draft (?p=)', 5 === Simple_SEO_Redirects::rows()['total'], Simple_SEO_Redirects::rows()['rows'] );
+	// A type that is not public may still have pretty addresses; they open nothing for a visitor.
+	register_post_type( 'sseo_hidden', array( 'public' => false, 'rewrite' => array( 'slug' => 'sseo-hidden' ) ) );
+	$sseo_hp = wp_insert_post( array( 'post_title' => 'Redirect Hidden', 'post_name' => 'redirect-hidden', 'post_type' => 'sseo_hidden', 'post_status' => 'publish' ) );
+	$sseo_hl = (string) get_permalink( $sseo_hp );
+	wp_update_post( array( 'ID' => $sseo_hp, 'post_name' => 'redirect-hidden-new' ) );
+	wp_delete_post( $sseo_hp, true );
+	unregister_post_type( 'sseo_hidden' );
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => true, 'moved' => false ) );
+	wp_update_term( (int) $sseo_mterm['term_id'], 'category', array( 'slug' => 'redirect-topics-off' ) );
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => true, 'moved' => true ) );
+	sseo_check( 'a term with a new slug while the moved pages are off: no redirect', 5 === Simple_SEO_Redirects::rows()['total'], Simple_SEO_Redirects::rows()['rows'] );
+	sseo_check( 'a post of a type nobody visits, with a pretty address: no redirect', str_contains( $sseo_hl, '/sseo-hidden/redirect-hidden/' ) && 5 === Simple_SEO_Redirects::rows()['total'], array( $sseo_hl, Simple_SEO_Redirects::rows()['rows'] ) );
+	// A rule made while nothing was at an address, then a page published there moves: its redirect replaces the rule.
+	$sseo_last  = (int) $sseo_db->get_var( "SELECT MAX(id) FROM {$sseo_rtable}" );
+	$sseo_reuse = Simple_SEO_Redirects::save( array( 'source' => '/redirect-reuse/', 'target' => '/somewhere/', 'code' => 302 ) );
+	$sseo_rp    = wp_insert_post( array( 'post_title' => 'Redirect Reuse', 'post_name' => 'redirect-reuse', 'post_status' => 'publish' ) );
+	$sseo['posts'][] = $sseo_rp;
+	wp_update_post( array( 'ID' => $sseo_rp, 'post_name' => 'redirect-reused' ) );
+	$sseo_vals = array( $sseo_reuse, Simple_SEO_Redirects::row( (int) $sseo_reuse ), (int) $sseo_db->get_var( $sseo_db->prepare( "SELECT COUNT(*) FROM {$sseo_rtable} WHERE id > %d", $sseo_last ) ) );
+	sseo_check(
+		'a page published where a rule answered moves: its redirect takes the place of that rule, as one left by a page that moved',
+		is_int( $sseo_reuse ) && '/redirect-reused/' === ( $sseo_vals[1]['target'] ?? '' ) && 301 === ( $sseo_vals[1]['code'] ?? 0 ) && 'moved' === ( $sseo_vals[1]['origin'] ?? '' ) && 1 === $sseo_vals[2],
+		$sseo_vals
+	);
+	$sseo_db->query( $sseo_db->prepare( "DELETE FROM {$sseo_rtable} WHERE id > %d", $sseo_last ) );
+
+	// wp-loc: an address of another language has its prefix in the path, so its rules are its own.
+	if ( Simple_SEO_WP_Loc::active() && count( Simple_SEO_WP_Loc::languages() ) > 1 ) {
+		$sseo_d    = Simple_SEO_WP_Loc::default_language();
+		$sseo_o    = (string) current( array_diff( array_keys( Simple_SEO_WP_Loc::languages() ), array( $sseo_d ) ) );
+		$sseo_pfx  = '/' . WP_LOC_DB::from_db_language_code( $sseo_o ) . '/';
+		$sseo_lang = static function ( int $id, string $type, string $code, int $trid = 0 ) use ( $sseo_d ): void {
+			do_action( 'wpml_set_element_language_details', array( 'element_id' => $id, 'element_type' => $type, 'trid' => $trid ?: null, 'language_code' => $code, 'source_language_code' => $trid ? $sseo_d : null ) );
+		};
+		$sseo_ld = wp_insert_post( array( 'post_title' => 'Redirect Lang', 'post_name' => 'redirect-lang', 'post_status' => 'publish' ) );
+		$sseo_lo = wp_insert_post( array( 'post_title' => 'Redirect Lang Other', 'post_name' => 'redirect-lang-other', 'post_status' => 'publish' ) );
+		array_push( $sseo['posts'], $sseo_ld, $sseo_lo );
+		$sseo_lang( $sseo_ld, 'post_post', $sseo_d );
+		$sseo_lang( $sseo_lo, 'post_post', $sseo_o, (int) apply_filters( 'wpml_element_trid', 0, $sseo_ld, 'post_post' ) );
+		$sseo_lt = wp_insert_term( 'Redirect Lang Topic', 'category', array( 'slug' => 'redirect-lang-topic' ) );
+		$sseo['terms'][] = array( (int) $sseo_lt['term_id'], 'category' );
+		$sseo_lang( (int) $sseo_lt['term_taxonomy_id'], 'tax_category', $sseo_o );
+		clean_term_cache( (int) $sseo_lt['term_id'], 'category' );
+		$sseo_last = (int) $sseo_db->get_var( "SELECT MAX(id) FROM {$sseo_rtable}" );
+		$sseo_old  = (string) wp_parse_url( (string) get_permalink( $sseo_lo ), PHP_URL_PATH );
+		wp_update_post( array( 'ID' => $sseo_lo, 'post_name' => 'redirect-lang-moved' ) );
+		wp_update_post( array( 'ID' => $sseo_ld, 'post_name' => 'redirect-lang-moved' ) );
+		$sseo_new = (string) wp_parse_url( (string) get_permalink( $sseo_lo ), PHP_URL_PATH );
+		// A term is renamed in the admin, where wp-loc links it in its own language (on the front, in the language shown).
+		$sseo_screen = $GLOBALS['current_screen'] ?? null;
+		set_current_screen( 'edit-category' );
+		$sseo_told = (string) wp_parse_url( (string) get_term_link( (int) $sseo_lt['term_id'], 'category' ), PHP_URL_PATH );
+		wp_update_term( (int) $sseo_lt['term_id'], 'category', array( 'slug' => 'redirect-lang-topics' ) );
+		$sseo_tnew = (string) wp_parse_url( (string) get_term_link( (int) $sseo_lt['term_id'], 'category' ), PHP_URL_PATH );
+		$GLOBALS['current_screen'] = $sseo_screen;
+		$sseo_vals = array(
+			$sseo_old,
+			$sseo_new,
+			$sseo_told,
+			$sseo_tnew,
+			Simple_SEO_Redirects::resolve( $sseo_old )['location'] ?? '',
+			Simple_SEO_Redirects::resolve( '/redirect-lang/' )['location'] ?? '',
+			Simple_SEO_Redirects::resolve( '/redirect-lang-other/' ),
+			Simple_SEO_Redirects::resolve( $sseo_told )['location'] ?? '',
+			$sseo_serve( $sseo_old ),
+		);
+		$sseo_answered->setValue( null, false );
+		sseo_check(
+			'with wp-loc: a post or a term of another language that moves leaves a rule under its prefix, and its request is redirected there; the default language keeps its own; no rule answers the address without the prefix',
+			str_starts_with( $sseo_old, $sseo_pfx ) && $sseo_pfx . 'redirect-lang-moved/' === $sseo_new && str_starts_with( $sseo_told, $sseo_pfx ) && str_starts_with( $sseo_tnew, $sseo_pfx )
+				&& $sseo_site . $sseo_new === $sseo_vals[4] && $sseo_site . '/redirect-lang-moved/' === $sseo_vals[5] && null === $sseo_vals[6] && $sseo_site . $sseo_tnew === $sseo_vals[7]
+				&& array( $sseo_site . $sseo_new, 301, 'Simple SEO' ) === $sseo_vals[8],
+			$sseo_vals
+		);
+		$sseo_db->query( $sseo_db->prepare( "DELETE FROM {$sseo_rtable} WHERE id > %d", $sseo_last ) );
+	}
+
+	// The screens.
+	$sseo_saved_menu    = array( $GLOBALS['menu'] ?? null, $GLOBALS['submenu'] ?? null );
+	$GLOBALS['menu']    = array();
+	$GLOBALS['submenu'] = array();
+	Simple_SEO_Admin::add_menu();
+	Simple_SEO_Monitor::add_menu();
+	Simple_SEO_Redirects::add_menu();
+	$sseo_val  = array_column( $GLOBALS['submenu'][ Simple_SEO_Admin::PAGE ] ?? array(), 2 );
+	$sseo_val2 = end( $GLOBALS['submenu'][ Simple_SEO_Admin::PAGE ] );
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => false, 'moved' => true ) );
+	$GLOBALS['submenu'] = array();
+	Simple_SEO_Redirects::add_menu();
+	$sseo_val3 = $GLOBALS['submenu'];
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => true, 'moved' => true ) );
+	[ $GLOBALS['menu'], $GLOBALS['submenu'] ] = $sseo_saved_menu;
+	sseo_check(
+		'the menu: Redirects after 404, for who manages the settings; none while they are off',
+		array( Simple_SEO_Admin::PAGE, Simple_SEO_Monitor::PAGE, Simple_SEO_Redirects::PAGE ) === $sseo_val && Simple_SEO_Access::CAP_SETTINGS === ( $sseo_val2[1] ?? '' ) && 'Redirects' === ( $sseo_val2[0] ?? '' ) && '' !== Simple_SEO_Redirects::hook() && array() === $sseo_val3,
+		array( $sseo_val, $sseo_val2, $sseo_val3 )
+	);
+	set_current_screen( 'dashboard' );
+	wp_dequeue_style( 'simple-seo-admin' );
+	Simple_SEO_Admin::enqueue( Simple_SEO_Redirects::hook() );
+	sseo_check( 'the page has the styles of Simple SEO, and no script', wp_style_is( 'simple-seo-admin', 'enqueued' ) && ! wp_script_is( 'simple-seo-admin', 'enqueued' ) );
+	wp_dequeue_style( 'simple-seo-admin' );
+	unset( $GLOBALS['current_screen'] );
+
+	$_GET      = array( 'simple-seo-done' => 'added' );
+	$sseo_html = sseo_capture( array( Simple_SEO_Redirects::class, 'render_page' ) );
+	$_GET      = array( 'source' => '/сторінка/', 'simple-seo-error' => 'loop', 'target' => '/x%20y/', 'code' => '302' );
+	$sseo_html2 = sseo_capture( array( Simple_SEO_Redirects::class, 'render_page' ) );
+	$_GET      = array( 'edit' => (string) $sseo_db->get_var( "SELECT id FROM {$sseo_rtable} WHERE source = '/redirect-parent/*'" ), 's' => 'parent' );
+	$sseo_html3 = sseo_capture( array( Simple_SEO_Redirects::class, 'render_page' ) );
+	$_GET      = array( 's' => 'nothing-like-it' );
+	$sseo_html4 = sseo_capture( array( Simple_SEO_Redirects::class, 'render_page' ) );
+	$_GET      = array();
+	sseo_check(
+		'the page: the form to add a redirect (From focused), the answers offered, 301 chosen; the redirects with From, To, the answer, the times, those left by pages that moved; change and delete; what a form did',
+		str_contains( $sseo_html, 'The redirect is added.' ) && str_contains( $sseo_html, '>Add a redirect<' ) && str_contains( $sseo_html, 'name="source" class="large-text code" value="" placeholder="/old-page/" required autofocus>' )
+			&& 6 === substr_count( $sseo_html, '<option value="' ) && str_contains( $sseo_html, '<option value="301" selected=\'selected\'>Moved for good (301)</option>' ) && str_contains( $sseo_html, '<code>/redirect-parent/*</code>' ) && str_contains( $sseo_html, '<code>/redirect-parent-new/*</code>' )
+			&& 3 <= substr_count( $sseo_html, 'Left by a page that moved' ) && 5 === substr_count( $sseo_html, 'name="do" value="delete"' ) && str_contains( $sseo_html, 'value="simple_seo_redirects"' ) && str_contains( $sseo_html, '>Change<' ),
+		$sseo_html
+	);
+	sseo_check(
+		'the page: a form filled again after an error, with what was typed (To focused when From came from the list of 404s); a rule to change, with the view kept; nothing found for words',
+		str_contains( $sseo_html2, 'notice-error' ) && str_contains( $sseo_html2, 'back to itself' ) && str_contains( $sseo_html2, 'value="/сторінка/"' ) && str_contains( $sseo_html2, 'value="/x%20y/" placeholder="/new-page/">' ) && str_contains( $sseo_html2, '<option value="302" selected=\'selected\'>' )
+			&& str_contains( $sseo_html3, '>Change the redirect<' ) && str_contains( $sseo_html3, 'value="/redirect-parent/*"' ) && str_contains( $sseo_html3, 'value="/redirect-parent-new/*"' ) && str_contains( $sseo_html3, '>Save the redirect<' ) && str_contains( $sseo_html3, '>Cancel<' ) && str_contains( $sseo_html3, '<input type="hidden" name="s" value="parent">' )
+			&& str_contains( $sseo_html4, 'No redirect has these words.' ),
+		array( $sseo_html2, $sseo_html3 )
+	);
+	$_GET = array( 'source' => '/from-404/' );
+	$sseo_html = sseo_capture( array( Simple_SEO_Redirects::class, 'render_page' ) );
+	$_GET = array();
+	sseo_check( 'the page opened from the list of 404s: From filled, To focused', str_contains( $sseo_html, 'value="/from-404/" placeholder="/old-page/" required>' ) && str_contains( $sseo_html, 'placeholder="/new-page/" autofocus>' ), $sseo_html );
+
+	sseo_check(
+		'the address of the page: only what differs from its default view, encoded once',
+		admin_url( 'admin.php?page=simple-seo-redirects' ) === Simple_SEO_Redirects::page_url( array( 's' => '', 'paged' => 1, 'edit' => 0, 'source' => '' ) )
+			&& admin_url( 'admin.php?page=simple-seo-redirects&s=a%20b&paged=2&edit=3&source=%2F%D0%B0%2F' ) === Simple_SEO_Redirects::page_url( array( 's' => 'a b', 'paged' => 2, 'edit' => 3, 'source' => '/а/' ) ),
+		Simple_SEO_Redirects::page_url( array( 's' => 'a b', 'paged' => 2, 'edit' => 3, 'source' => '/а/' ) )
+	);
+
+	$sseo_handle = static function ( array $post ) use ( &$sseo_redirected ): ?array {
+		$sseo_redirected = null;
+		$_POST           = $post + array( '_wpnonce' => wp_create_nonce( 'simple_seo_redirects' ) );
+		$_REQUEST        = $_POST;
+		try {
+			Simple_SEO_Redirects::handle();
+		} catch ( RuntimeException $sseo_e ) {
+			unset( $sseo_e );
+		}
+		$_POST    = array();
+		$_REQUEST = array();
+
+		return $sseo_redirected;
+	};
+	$sseo_vals = array(
+		$sseo_handle( array( 'do' => 'save', 'source' => '/from-form/', 'target' => '/to-form/', 'code' => '302', 's' => 'x' ) ),
+		$sseo_handle( array( 'do' => 'save', 'source' => '/from-form/', 'target' => '/other-form/', 'code' => '301' ) ),
+	);
+	$sseo_form_id = (int) $sseo_db->get_var( "SELECT id FROM {$sseo_rtable} WHERE source = '/from-form'" );
+	$sseo_vals[]  = $sseo_handle( array( 'do' => 'save', 'id' => (string) $sseo_form_id, 'source' => '/from-form/', 'target' => '/to-form-2/', 'code' => '301' ) );
+	$sseo_vals[]  = Simple_SEO_Redirects::row( $sseo_form_id );
+	$sseo_vals[]  = $sseo_handle( array( 'do' => 'delete', 'id' => (string) $sseo_form_id, 'paged' => '2' ) );
+	sseo_check(
+		'the forms: added, back to the list with its view; an error back to the form with what was typed; saved; deleted',
+		str_contains( (string) ( $sseo_vals[0][0] ?? '' ), 'page=simple-seo-redirects' ) && str_contains( (string) ( $sseo_vals[0][0] ?? '' ), 's=x' ) && str_contains( (string) ( $sseo_vals[0][0] ?? '' ), 'simple-seo-done=added' )
+			&& str_contains( (string) ( $sseo_vals[1][0] ?? '' ), 'simple-seo-error=exists' ) && str_contains( (string) ( $sseo_vals[1][0] ?? '' ), 'source=%2Ffrom-form%2F' ) && str_contains( (string) ( $sseo_vals[1][0] ?? '' ), 'target=%2Fother-form%2F' ) && str_contains( (string) ( $sseo_vals[1][0] ?? '' ), 'code=301' ) && 'WordPress' === ( $sseo_vals[1][2] ?? '' )
+			&& str_contains( (string) ( $sseo_vals[2][0] ?? '' ), 'simple-seo-done=changed' ) && '/to-form-2/' === ( $sseo_vals[3]['target'] ?? '' ) && 301 === ( $sseo_vals[3]['code'] ?? 0 )
+			&& str_contains( (string) ( $sseo_vals[4][0] ?? '' ), 'simple-seo-done=deleted' ) && str_contains( (string) ( $sseo_vals[4][0] ?? '' ), 'paged=2' ) && null === Simple_SEO_Redirects::row( $sseo_form_id ),
+		$sseo_vals
+	);
+	// More rules than a page holds: the pages of the list, a page under 1 is the first.
+	$sseo_last = (int) $sseo_db->get_var( "SELECT MAX(id) FROM {$sseo_rtable}" );
+	for ( $sseo_i = 0; $sseo_i <= Simple_SEO_Redirects::PER_PAGE; $sseo_i++ ) {
+		$sseo_db->insert( $sseo_rtable, array( 'source_hash' => md5( '/many-' . $sseo_i ), 'source' => '/many-' . $sseo_i, 'target' => '/many/', 'code' => 301, 'created' => gmdate( 'Y-m-d H:i:s' ) ) );
+	}
+	// An address pasted from a browser is kept as typed and read in its letters.
+	$sseo_db->insert( $sseo_rtable, array( 'source_hash' => md5( '/encoded-to' ), 'source' => '/encoded-to', 'target' => '/%D0%BD%D0%BE%D0%B2%D0%B0/', 'code' => 301, 'created' => gmdate( 'Y-m-d H:i:s' ) ) );
+	$sseo_db->insert( $sseo_rtable, array( 'source_hash' => md5( '/gone-listed' ), 'source' => '/gone-listed', 'target' => '', 'code' => 410, 'created' => gmdate( 'Y-m-d H:i:s' ) ) );
+	$sseo_total = Simple_SEO_Redirects::rows()['total'];
+	$_GET       = array( 'paged' => '2' );
+	$sseo_html  = sseo_capture( array( Simple_SEO_Redirects::class, 'render_page' ) );
+	$_GET       = array( 'paged' => '-4' );
+	$sseo_html2 = sseo_capture( array( Simple_SEO_Redirects::class, 'render_page' ) );
+	$_GET       = array();
+	$sseo_db->query( $sseo_db->prepare( "DELETE FROM {$sseo_rtable} WHERE id > %d", $sseo_last ) );
+	sseo_check(
+		'the page: more rules than it holds go on pages; the page shown is kept in its forms; a page under 1 is the first; To read in its letters, a dash for none',
+		$sseo_total > Simple_SEO_Redirects::PER_PAGE && 1 === preg_match( '#<span[^>]* aria-current="page"[^>]*>2</span>#', $sseo_html ) && str_contains( $sseo_html, '<input type="hidden" name="paged" value="2">' ) && ! str_contains( $sseo_html, '<code>/many-' . Simple_SEO_Redirects::PER_PAGE . '</code>' )
+			&& 1 === preg_match( '#<span[^>]* aria-current="page"[^>]*>1</span>#', $sseo_html2 ) && ! str_contains( $sseo_html2, 'name="paged"' ) && str_contains( $sseo_html2, '<code>/many-' . Simple_SEO_Redirects::PER_PAGE . '</code>' ) && str_contains( $sseo_html2, '<code>/нова/</code>' ) && 1 === preg_match( '#data-label="To">\\s*—\\s*</td>#u', $sseo_html2 ) && ! str_contains( $sseo_html2, '<code></code>' ),
+		array( $sseo_total, $sseo_html2 )
+	);
+
+	wp_set_current_user( $sseo_u['editor'] );
+	add_filter( 'wp_die_handler', $sseo_404_die, 99 );
+	try {
+		sseo_capture( array( Simple_SEO_Redirects::class, 'render_page' ) );
+		$sseo_val = 'shown';
+	} catch ( RuntimeException $sseo_error ) {
+		$sseo_val = $sseo_error->getMessage();
+	}
+	$sseo_val2 = $sseo_handle( array( 'do' => 'save', 'source' => '/editor/', 'target' => '/x/' ) );
+	remove_filter( 'wp_die_handler', $sseo_404_die, 99 );
+	wp_set_current_user( $sseo_u['administrator'] );
+	sseo_check( 'the page and its forms: not for whoever does not manage the settings', 'wp_die' === $sseo_val && null === $sseo_val2 && null === Simple_SEO_Redirects::find( '/editor/' ), array( $sseo_val, $sseo_val2 ) );
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => false, 'moved' => true ) );
+	add_filter( 'wp_die_handler', $sseo_404_die, 99 );
+	$sseo_val = $sseo_handle( array( 'do' => 'save', 'source' => '/while-off/', 'target' => '/x/' ) );
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => true, 'moved' => true ) );
+	$sseo_val2 = $sseo_handle( array( '_wpnonce' => 'not-the-nonce', 'do' => 'save', 'source' => '/no-nonce/', 'target' => '/x/' ) );
+	remove_filter( 'wp_die_handler', $sseo_404_die, 99 );
+	sseo_check( 'no form without its nonce', null === $sseo_val2 && null === Simple_SEO_Redirects::find( '/no-nonce/' ), $sseo_val2 );
+	sseo_check( 'no form saves a rule while the redirects are off', null === $sseo_val && null === Simple_SEO_Redirects::row( (int) $sseo_db->get_var( "SELECT id FROM {$sseo_rtable} WHERE source = '/while-off'" ) ), $sseo_val );
+
+	// The monitor of 404s makes one.
+	$sseo_db->query( 'DELETE FROM ' . Simple_SEO_Monitor::table() );
+	Simple_SEO_Monitor::hit( '/redirect-parent/' );
+	Simple_SEO_Monitor::hit( '/%D0%BD%D0%B5%D0%BC%D0%B0%D1%94/' );
+	$sseo_html = sseo_capture( array( Simple_SEO_Monitor::class, 'render_page' ) );
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => false, 'moved' => true ) );
+	$sseo_html2 = sseo_capture( array( Simple_SEO_Monitor::class, 'render_page' ) );
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => true, 'moved' => true ) );
+	$sseo_db->query( 'DELETE FROM ' . Simple_SEO_Monitor::table() );
+	sseo_check(
+		'the list of 404s: with the redirects on, an address with one opens it, another makes one in the form; off, the way to switch them on',
+		str_contains( $sseo_html, 'Open its redirect' ) && str_contains( $sseo_html, esc_url( Simple_SEO_Redirects::page_url( array( 'edit' => (int) $sseo_db->get_var( "SELECT id FROM {$sseo_rtable} WHERE source = '/redirect-parent'" ) ) ) ) )
+			&& str_contains( $sseo_html, esc_url( Simple_SEO_Redirects::page_url( array( 'source' => '/немає/' ) ) ) ) && str_contains( $sseo_html, '>Make a redirect<' ) && ! str_contains( $sseo_html, 'value="redirect"' ) && ! str_contains( $sseo_html, 'switch on the redirects' )
+			&& str_contains( $sseo_html2, 'switch on the redirects of Simple SEO on the Redirects tab' ) && ! str_contains( $sseo_html2, 'Make a redirect' ),
+		array( $sseo_html, $sseo_html2 )
+	);
+	// Someone who sees the reports but not the settings: the list without the redirects, and no word to switch them on.
+	Simple_SEO_Monitor::hit( '/redirect-parent/' );
+	Simple_SEO_Monitor::hit( '/%D0%BD%D0%B5%D0%BC%D0%B0%D1%94/' );
+	$sseo_reports = static function ( array $allcaps, array $caps, array $args, WP_User $user ) use ( $sseo_u ): array {
+		if ( (int) $sseo_u['editor'] === $user->ID ) {
+			$allcaps[ Simple_SEO_Access::CAP_REPORTS ] = true;
+		}
+		return $allcaps;
+	};
+	add_filter( 'user_has_cap', $sseo_reports, 20, 4 );
+	wp_set_current_user( $sseo_u['editor'] );
+	$sseo_html = sseo_capture( array( Simple_SEO_Monitor::class, 'render_page' ) );
+	wp_set_current_user( $sseo_u['administrator'] );
+	remove_filter( 'user_has_cap', $sseo_reports, 20 );
+	$sseo_db->query( 'DELETE FROM ' . Simple_SEO_Monitor::table() );
+	sseo_check(
+		'the list of 404s for who sees reports but not the settings, with the redirects on: no way to a redirect, nor to switch them on',
+		str_contains( $sseo_html, '/redirect-parent/' ) && ! str_contains( $sseo_html, 'Open its redirect' ) && ! str_contains( $sseo_html, 'Make a redirect' ) && ! str_contains( $sseo_html, 'switch on the redirects' ),
+		$sseo_html
+	);
+
+	// The tab.
+	Simple_SEO_Redirects::add_admin_tab();
+	Simple_SEO_Admin::register_settings();
+	$_GET['tab'] = 'redirects';
+	$sseo_html   = sseo_capture( array( Simple_SEO_Admin::class, 'render_page' ) );
+	add_filter( 'simple_seo_theme_redirects', '__return_true' );
+	$sseo_html2 = sseo_capture( array( Simple_SEO_Admin::class, 'render_page' ) );
+	remove_filter( 'simple_seo_theme_redirects', '__return_true' );
+	unset( $_GET['tab'] );
+	sseo_check(
+		'the Redirects tab: after 404, both switches with their 0, on as saved, the way to the list; it saves its row',
+		strpos( $sseo_html, '>404<' ) < strpos( $sseo_html, '>Redirects<' ) && str_contains( $sseo_html, 'name="simple_seo_redirects[enabled]" value="0"' ) && str_contains( $sseo_html, 'name="simple_seo_redirects[enabled]" value="1" checked=\'checked\'>' )
+			&& str_contains( $sseo_html, 'name="simple_seo_redirects[moved]" value="1" checked=\'checked\'>' ) && str_contains( $sseo_html, esc_url( Simple_SEO_Redirects::page_url() ) ) && ! str_contains( $sseo_html, 'disabled' ) && 'simple-seo-redirects' === ( get_registered_settings()[ Simple_SEO_Redirects::OPTION ]['group'] ?? '' ),
+		$sseo_html
+	);
+	sseo_check(
+		'the Redirects tab with redirects in the theme: both switches greyed out, without their 0, the first unticked; it says why; no way to the list',
+		str_contains( $sseo_html2, 'name="simple_seo_redirects[enabled]" value="1" disabled=\'disabled\'>' ) && str_contains( $sseo_html2, 'name="simple_seo_redirects[moved]" value="1" checked=\'checked\' disabled=\'disabled\'>' ) && ! str_contains( $sseo_html2, 'name="simple_seo_redirects[enabled]" value="0"' )
+			&& str_contains( $sseo_html2, 'Your theme already has its own redirects, so those of Simple SEO cannot be switched on.' ) && ! str_contains( $sseo_html2, esc_url( Simple_SEO_Redirects::page_url() ) ),
+		$sseo_html2
+	);
+
+	remove_filter( 'x_redirect_by', $sseo_catch, 1 );
+	if ( false !== $sseo_cli_redirect ) {
+		add_filter( 'wp_redirect', 'WP_CLI\\Utils\\wp_redirect_handler', $sseo_cli_redirect );
+	}
+	remove_action( 'simple_seo_redirects_changed', $sseo_on_change );
+	$sseo_db->query( "TRUNCATE {$sseo_rtable}" );
+	delete_option( Simple_SEO_Redirects::OPTION );
+	Simple_SEO_Settings::flush();
+	$sseo_answered->setValue( null, false );
 	wp_set_current_user( 0 );
 
 	// ------------------------------------------------------------------------------------------
@@ -15114,7 +15735,7 @@ MD === $sseo_val,
 	$sseo_lay_tabs = new ReflectionProperty( Simple_SEO_Admin::class, 'tabs' );
 	$sseo_lay_kept = $sseo_lay_tabs->getValue();
 	$sseo_lay_tabs->setValue( null, array() );
-	foreach ( array( 'Simple_SEO_Titles', 'Simple_SEO_Special', 'Simple_SEO_Breadcrumbs', 'Simple_SEO_Images', 'Simple_SEO_Social', 'Simple_SEO_Schema', 'Simple_SEO_Local', 'Simple_SEO_Indexing', 'Simple_SEO_IndexNow', 'Simple_SEO_Monitor', 'Simple_SEO_Files', 'Simple_SEO_Cleanup', 'Simple_SEO_AI', 'Simple_SEO_Llms', 'Simple_SEO_Integrations', 'Simple_SEO_Search_Console', 'Simple_SEO_Keywords', 'Simple_SEO_Import' ) as $sseo_class ) {
+	foreach ( array( 'Simple_SEO_Titles', 'Simple_SEO_Special', 'Simple_SEO_Breadcrumbs', 'Simple_SEO_Images', 'Simple_SEO_Social', 'Simple_SEO_Schema', 'Simple_SEO_Local', 'Simple_SEO_Indexing', 'Simple_SEO_IndexNow', 'Simple_SEO_Monitor', 'Simple_SEO_Redirects', 'Simple_SEO_Files', 'Simple_SEO_Cleanup', 'Simple_SEO_AI', 'Simple_SEO_Llms', 'Simple_SEO_Integrations', 'Simple_SEO_Search_Console', 'Simple_SEO_Keywords', 'Simple_SEO_Import' ) as $sseo_class ) {
 		$sseo_class::add_admin_tab();
 	}
 	Simple_SEO_Admin::add_core_tabs();
@@ -15122,7 +15743,7 @@ MD === $sseo_val,
 	sseo_check(
 		'the tabs stand in six groups, each in its order: the search appearance, social networks and Schema, for search engines, AI and agents, services, the plugin',
 		array( 'search', 'markup', 'crawl', 'ai', 'services', 'plugin' ) === $sseo_vals[0]
-			&& array( 'titles', 'special', 'breadcrumbs', 'images', 'social', 'schema', 'local', 'indexing', 'indexnow', 'monitor', 'files', 'cleanup', 'ai', 'llms', 'integrations', 'search-console', 'keywords', 'access', 'import' ) === $sseo_vals[1]
+			&& array( 'titles', 'special', 'breadcrumbs', 'images', 'social', 'schema', 'local', 'indexing', 'indexnow', 'monitor', 'redirects', 'files', 'cleanup', 'ai', 'llms', 'integrations', 'search-console', 'keywords', 'access', 'import' ) === $sseo_vals[1]
 			&& array( 'search', 'markup', 'crawl', 'ai', 'services', 'plugin' ) === array_values( $sseo_vals[2] ),
 		$sseo_vals
 	);
@@ -15221,6 +15842,7 @@ MD === $sseo_val,
 		'indexing'       => array( 'pages', 'sitemap', 'attachments' ),
 		'indexnow'       => array( 'settings', 'answers' ),
 		'monitor'        => array(),
+		'redirects'      => array(),
 		'files'          => array( 'robots', 'htaccess' ),
 		'cleanup'        => array( 'links', 'feeds' ),
 		'ai'             => array(),
@@ -15323,6 +15945,7 @@ MD === $sseo_val,
 	sseo_check( 'uninstall drops the table of the monitor of 404s and its clean-up', ! $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SHOW TABLES LIKE %s', Simple_SEO_Monitor::table() ) ) && false === wp_next_scheduled( Simple_SEO_Monitor::EVENT ) );
 	sseo_check( 'uninstall drops the report of the audit, its run and a step waiting', ! $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SHOW TABLES LIKE %s', Simple_SEO_Audit::table() ) ) && false === wp_next_scheduled( Simple_SEO_Audit::EVENT ) && false === get_option( Simple_SEO_Audit::RUN ) );
 	sseo_check( 'uninstall drops the alt texts of new images the AI has yet to write, and a check of the AI Client waiting', false === wp_next_scheduled( Simple_SEO_AI::ALT_EVENT, array( 123 ) ) && false === wp_next_scheduled( Simple_SEO_AI::CHECK_EVENT ) );
+	sseo_check( 'uninstall drops the table of the redirects', ! $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SHOW TABLES LIKE %s', Simple_SEO_Redirects::table() ) ) );
 	sseo_check( 'uninstall drops the links of the audit and a check of them waiting', ! $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SHOW TABLES LIKE %s', Simple_SEO_Links::table() ) ) && false === wp_next_scheduled( Simple_SEO_Links::RETRY ) );
 	$sseo_left = $GLOBALS['wpdb']->get_col( "SELECT option_name FROM {$GLOBALS['wpdb']->options} WHERE option_name LIKE 'simple\\_seo\\_%'" );
 	sseo_check( 'uninstall removes every simple_seo_ option', array() === $sseo_left, $sseo_left );
@@ -15333,7 +15956,7 @@ MD === $sseo_val,
 	sseo_check( 'uninstall keeps the SEO fields of terms', 'Saved from the term form' === Simple_SEO_Fields::term_value( $sseo_cat_id, 'title' ) );
 	Simple_SEO_Settings::flush();
 	Simple_SEO_Plugin::maybe_upgrade();
-	sseo_check( 'the next request installs the rows again, and the table of the monitor', null !== get_option( Simple_SEO_Access::OPTION, null ) && SIMPLE_SEO_VERSION === get_option( Simple_SEO_Plugin::VERSION_OPTION ) && (bool) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SHOW TABLES LIKE %s', Simple_SEO_Monitor::table() ) ) && (bool) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SHOW TABLES LIKE %s', Simple_SEO_Audit::table() ) ) && (bool) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SHOW TABLES LIKE %s', Simple_SEO_Links::table() ) ) );
+	sseo_check( 'the next request installs the rows again, and the table of the monitor', (bool) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SHOW TABLES LIKE %s', Simple_SEO_Redirects::table() ) ) && null !== get_option( Simple_SEO_Access::OPTION, null ) && SIMPLE_SEO_VERSION === get_option( Simple_SEO_Plugin::VERSION_OPTION ) && (bool) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SHOW TABLES LIKE %s', Simple_SEO_Monitor::table() ) ) && (bool) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SHOW TABLES LIKE %s', Simple_SEO_Audit::table() ) ) && (bool) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SHOW TABLES LIKE %s', Simple_SEO_Links::table() ) ) );
 
 	// Last: REST_REQUEST stays defined for the rest of the run.
 	unset( $GLOBALS['current_screen'] );
