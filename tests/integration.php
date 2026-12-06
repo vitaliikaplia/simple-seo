@@ -4609,7 +4609,7 @@ try {
 	);
 	$sseo_gc_answer = static fn( string $url, array $args ) => $sseo_gc_reply( 500, array() );
 	$sseo_gc_fake   = static function ( $pre, $args, $url ) use ( &$sseo_gc_answer ) {
-		if ( ! str_starts_with( (string) $url, 'https://oauth2.googleapis.com/' ) && ! str_starts_with( (string) $url, 'https://www.googleapis.com/' ) ) {
+		if ( ! str_starts_with( (string) $url, 'https://oauth2.googleapis.com/' ) && ! str_starts_with( (string) $url, 'https://www.googleapis.com/' ) && ! str_starts_with( (string) $url, 'https://searchconsole.googleapis.com/' ) ) {
 			return $pre;
 		}
 		$GLOBALS['sseo_gc_requests'][] = array( (string) $url, $args );
@@ -4769,31 +4769,106 @@ try {
 			'position'    => $sseo_i < 28 ? 4.0 : 8.0,
 		);
 	}
+	// How Google indexes a page: everything URL Inspection gives, with some junk.
+	$sseo_gc_inspection = array(
+		'inspectionResult' => array(
+			'inspectionResultLink'  => 'https://search.google.com/search-console/inspect?resource_id=sc-domain:example.com&id=abc',
+			'indexStatusResult'     => array(
+				'verdict'         => 'PASS',
+				'coverageState'   => 'Submitted and <b>indexed</b>',
+				'robotsTxtState'  => 'ALLOWED',
+				'indexingState'   => 'INDEXING_ALLOWED',
+				'lastCrawlTime'   => '2026-12-01T10:20:30Z',
+				'pageFetchState'  => 'SUCCESSFUL',
+				'googleCanonical' => home_url( '/gsc-post/' ),
+				'userCanonical'   => home_url( '/gsc-post/' ),
+				'sitemap'         => array( home_url( '/sitemap_index.xml' ), home_url( '/sitemap_index.xml' ), 7 ),
+				'referringUrls'   => array( home_url( '/a/' ), home_url( '/b/' ), home_url( '/c/' ), home_url( '/d/' ), home_url( '/e/' ) ),
+				'crawledAs'       => 'MOBILE',
+			),
+			'mobileUsabilityResult' => array( 'verdict' => 'VERDICT_UNSPECIFIED' ),
+			'richResultsResult'     => array(
+				'verdict'       => 'PARTIAL',
+				'detectedItems' => array(
+					array(
+						'richResultType' => 'Breadcrumbs',
+						'items'          => array( array( 'name' => 'x' ) ),
+					),
+					array(
+						'richResultType' => 'FAQ',
+						'items'          => array(
+							array(
+								'name'   => 'a',
+								'issues' => array(
+									array( 'issueMessage' => 'Missing field "<name>"', 'severity' => 'WARNING' ),
+									array( 'issueMessage' => 'Bad', 'severity' => 'ERROR' ),
+								),
+							),
+							array(
+								'name'   => 'b',
+								'issues' => array(
+									array( 'issueMessage' => 'Missing field "<name>"', 'severity' => 'WARNING' ),
+									'junk',
+									array( 'issueMessage' => 'odd', 'severity' => 'INFO' ),
+								),
+							),
+						),
+					),
+					array( 'items' => array() ),
+					'junk',
+				),
+			),
+		),
+	);
+	$sseo_gc_last_day   = $sseo_gc_last->format( 'Y-m-d' );
+	$sseo_gc_row_of     = static fn( string $key, int $clicks, int $impressions, float $position, string $page = '' ): array => array(
+		'keys'        => '' !== $page ? array( $key, $page ) : array( $key ),
+		'clicks'      => $clicks,
+		'impressions' => $impressions,
+		'ctr'         => $impressions ? $clicks / $impressions : 0,
+		'position'    => $position,
+	);
 	$GLOBALS['sseo_gc_requests'] = array();
-	$sseo_gc_answer = static function ( string $url, array $args ) use ( $sseo_gc_reply, $sseo_gc_token_ok, $sseo_gc_days ): array {
+	$sseo_gc_answer = static function ( string $url, array $args ) use ( $sseo_gc_reply, $sseo_gc_token_ok, $sseo_gc_days, $sseo_gc_inspection, $sseo_gc_last_day, $sseo_gc_row_of ): array {
 		if ( Simple_SEO_Search_Console::TOKEN_URL === $url ) {
 			return $sseo_gc_token_ok();
+		}
+		if ( Simple_SEO_Search_Console::INSPECT === $url ) {
+			return $sseo_gc_reply( 200, $sseo_gc_inspection );
 		}
 		$body      = json_decode( (string) ( $args['body'] ?? '' ), true );
 		$dimension = $body['dimensions'][0] ?? '';
 		$filtered  = isset( $body['dimensionFilterGroups'] );
-		if ( 'date' === $dimension ) {
+		if ( array( 'query', 'page' ) === ( $body['dimensions'] ?? null ) ) {
+			// Pairs of a query and a page: three close to the top, the rest not (by a hair).
+			$rows = array(
+				$sseo_gc_row_of( 'вище', 9, 900, 7.94, home_url( '/a/' ) ),
+				$sseo_gc_row_of( 'межа', 1, 300, 7.95, home_url( '/a/' ) ),
+				$sseo_gc_row_of( 'близько', 2, 500, 8.0, home_url( '/b/' ) ),
+				$sseo_gc_row_of( 'низько', 0, 990, 21.0, home_url( '/b/' ) ),
+				$sseo_gc_row_of( '<b>x</b>', 5, 300, 20.04, home_url( '/c/' ) ),
+				$sseo_gc_row_of( 'за межею', 0, 800, 20.05, home_url( '/c/' ) ),
+			);
+		} elseif ( 'date' === $dimension ) {
 			// Only the days asked for, in no order, and one day of a bad date.
 			$rows   = array_values( array_filter( $sseo_gc_days, static fn( array $row ): bool => $row['keys'][0] >= $body['startDate'] && $row['keys'][0] <= $body['endDate'] ) );
 			$rows[] = array( 'keys' => array( 'yesterday' ), 'clicks' => 999, 'impressions' => 999, 'position' => 1 );
 			shuffle( $rows );
 		} elseif ( 'query' === $dimension ) {
 			$rows = $filtered
-				? array( array( 'keys' => array( 'запит сторінки' ), 'clicks' => 3, 'impressions' => 30, 'ctr' => 0.1, 'position' => 2.5 ) )
+				? array( array( 'keys' => array( 'запит сторінки' ), 'clicks' => 3, 'impressions' => 30, 'ctr' => 0.1, 'position' => 2.5 ), $sseo_gc_row_of( 'далі', 0, 50, 11.2 ), $sseo_gc_row_of( 'ще далі', 1, 80, 15.0 ) )
 				: array(
 					array( 'keys' => array( 'simple seo' ), 'clicks' => 120, 'impressions' => 1000, 'ctr' => 0.12, 'position' => 3.24 ),
 					array( 'keys' => array( '<script>alert(1)</script>' ), 'clicks' => 1, 'impressions' => 9, 'ctr' => 0.11, 'position' => 12 ),
 					'junk',
 				);
+		} elseif ( $filtered ) {
+			$rows = array( array( 'keys' => array( $body['dimensionFilterGroups'][0]['filters'][0]['expression'] ?? '' ), 'clicks' => 7, 'impressions' => 70, 'ctr' => 0.1, 'position' => 5.5 ) );
+		} elseif ( $sseo_gc_last_day === ( $body['endDate'] ?? '' ) ) {
+			// The pages of the period, and of the one before: one lost clicks, one is gone, one gained.
+			$rows = array( array( 'keys' => array( home_url( '/%D1%81%D1%82%D0%BE%D1%80%D1%96%D0%BD%D0%BA%D0%B0/?a=1' ) ), 'clicks' => 50, 'impressions' => 400, 'ctr' => 0.125, 'position' => 6.66 ), $sseo_gc_row_of( home_url( '/drop/' ), 3, 100, 12.3 ) );
 		} else {
-			$rows = $filtered
-				? array( array( 'keys' => array( $body['dimensionFilterGroups'][0]['filters'][0]['expression'] ?? '' ), 'clicks' => 7, 'impressions' => 70, 'ctr' => 0.1, 'position' => 5.5 ) )
-				: array( array( 'keys' => array( home_url( '/%D1%81%D1%82%D0%BE%D1%80%D1%96%D0%BD%D0%BA%D0%B0/?a=1' ) ), 'clicks' => 50, 'impressions' => 400, 'ctr' => 0.125, 'position' => 6.66 ) );
+			$rows = array( $sseo_gc_row_of( home_url( '/%D1%81%D1%82%D0%BE%D1%80%D1%96%D0%BD%D0%BA%D0%B0/?a=1' ), 40, 300, 7.0 ), $sseo_gc_row_of( home_url( '/drop/' ), 10, 120, 7.1 ), $sseo_gc_row_of( home_url( '/gone/' ), 5, 50, 4.0 ), $sseo_gc_row_of( home_url( '/zero/' ), 0, 50, 30.0 ) );
 		}
 
 		return $sseo_gc_reply( 200, array( 'rows' => $rows, 'responseAggregationType' => 'byProperty' ) );
@@ -4826,6 +4901,43 @@ try {
 		&& array( 'clicks' => 0, 'impressions' => 0, 'ctr' => 0.0, 'position' => 0.0 ) === Simple_SEO_Search_Console::totals( array() )
 	);
 
+	$sseo_keys = static fn( array $rows ): array => array_map( static fn( array $row ): string => $row['keys'][0], $rows );
+	$sseo_rows = array(
+		$sseo_gc_row_of( 'a', 1, 100, 7.94 ),
+		$sseo_gc_row_of( 'b', 1, 100, 7.95 ),
+		$sseo_gc_row_of( 'c', 3, 100, 20.04 ),
+		$sseo_gc_row_of( 'd', 0, 900, 20.05 ),
+		$sseo_gc_row_of( 'e', 0, 400, 12.0 ),
+		$sseo_gc_row_of( 'f', 2, 100, 8.0 ),
+	);
+	sseo_check(
+		'close to the top: positions 8–20 as shown (a tenth), the most shown first, then the most clicked; at most as many as asked',
+		array( 8, 20 ) === Simple_SEO_Search_Console::NEAR && array( 'e', 'c', 'f', 'b' ) === $sseo_keys( Simple_SEO_Search_Console::close_to_top( $sseo_rows, 10 ) ) && array( 'e', 'c' ) === $sseo_keys( Simple_SEO_Search_Console::close_to_top( $sseo_rows, 2 ) ) && array() === Simple_SEO_Search_Console::close_to_top( array(), 5 ),
+		$sseo_keys( Simple_SEO_Search_Console::close_to_top( $sseo_rows, 10 ) )
+	);
+	$sseo_now    = array( $sseo_gc_row_of( '/a', 5, 50, 3.0 ), $sseo_gc_row_of( '/b', 10, 100, 2.0 ), $sseo_gc_row_of( '/c', 1, 10, 9.0 ), $sseo_gc_row_of( '/g', 9, 90, 1.0 ) );
+	$sseo_before = array( $sseo_gc_row_of( '/d', 3, 30, 5.0 ), $sseo_gc_row_of( '/c', 4, 40, 6.0 ), $sseo_gc_row_of( '/b', 10, 90, 2.1 ), $sseo_gc_row_of( '/a', 8, 60, 2.5 ), $sseo_gc_row_of( '/e', 0, 20, 9.0 ), $sseo_gc_row_of( '', 5, 5, 1.0 ), $sseo_gc_row_of( '/g', 2, 20, 3.0 ) );
+	$sseo_val    = Simple_SEO_Search_Console::losing( $sseo_now, $sseo_before, true );
+	sseo_check(
+		'losing clicks: pages with fewer clicks than before, the most lost first, then the most clicked before; with clicks and position of both periods; a page missing now had none',
+		array(
+			array( 'url' => '/a', 'clicks' => 5, 'previous_clicks' => 8, 'impressions' => 50, 'position' => 3.0, 'previous_position' => 2.5 ),
+			array( 'url' => '/c', 'clicks' => 1, 'previous_clicks' => 4, 'impressions' => 10, 'position' => 9.0, 'previous_position' => 6.0 ),
+			array( 'url' => '/d', 'clicks' => 0, 'previous_clicks' => 3, 'impressions' => 0, 'position' => 0.0, 'previous_position' => 5.0 ),
+		) === $sseo_val,
+		$sseo_val
+	);
+	$sseo_many = array();
+	for ( $sseo_i = 0; $sseo_i < 30; $sseo_i++ ) {
+		$sseo_many[] = $sseo_gc_row_of( '/p' . $sseo_i, 2 + $sseo_i, 10, 1.0 );
+	}
+	$sseo_val2 = Simple_SEO_Search_Console::losing( array(), $sseo_many, true );
+	sseo_check(
+		'losing clicks: a page missing from rows cut short is left out (it may be just below them); the most lost before the most clicked before; at most 25',
+		array( '/y', '/x' ) === array_column( Simple_SEO_Search_Console::losing( array( $sseo_gc_row_of( '/x', 9, 90, 1.0 ) ), array( $sseo_gc_row_of( '/x', 10, 90, 1.0 ), $sseo_gc_row_of( '/y', 5, 50, 1.0 ) ), true ), 'url' ) && array( '/a', '/c' ) === array_column( Simple_SEO_Search_Console::losing( $sseo_now, $sseo_before, false ), 'url' ) && 25 === count( $sseo_val2 ) && '/p29' === $sseo_val2[0]['url'] && '/p5' === $sseo_val2[24]['url'] && array() === Simple_SEO_Search_Console::losing( $sseo_now, array(), true ),
+		array_column( $sseo_val2, 'url' )
+	);
+
 	$GLOBALS['sseo_gc_requests'] = array();
 	$sseo_report = Simple_SEO_Search_Console::site_report( 28 );
 	$sseo_bodies = array_map( static fn( array $request ): array => (array) json_decode( (string) ( $request[1]['body'] ?? '' ), true ), array_slice( $GLOBALS['sseo_gc_requests'], 0 ) );
@@ -4844,11 +4956,24 @@ try {
 		is_array( $sseo_report ) ? array( $sseo_report['current'], $sseo_report['previous'] ) : $sseo_report
 	);
 	sseo_check(
-		'the site: the top queries and pages of the period',
-		array( 'startDate' => $sseo_report['window']['start'], 'endDate' => $sseo_end, 'dimensions' => array( 'query' ), 'rowLimit' => 25 ) === ( $sseo_bodies[1] ?? null ) && array( 'startDate' => $sseo_report['window']['start'], 'endDate' => $sseo_end, 'dimensions' => array( 'page' ), 'rowLimit' => 25 ) === ( $sseo_bodies[2] ?? null )
-		&& 'simple seo' === $sseo_report['queries'][0]['keys'][0] && 1 === count( $sseo_report['pages'] ) && 3 === count( $sseo_bodies ),
+		'the site: the top queries of the period; many pages of it and of the period before, the top ones of them; many pairs of a query and a page',
+		array( 'startDate' => $sseo_report['window']['start'], 'endDate' => $sseo_end, 'dimensions' => array( 'query' ), 'rowLimit' => 25 ) === ( $sseo_bodies[1] ?? null )
+		&& array( 'startDate' => $sseo_report['window']['start'], 'endDate' => $sseo_end, 'dimensions' => array( 'page' ), 'rowLimit' => 1000 ) === ( $sseo_bodies[2] ?? null )
+		&& array( 'startDate' => $sseo_report['window']['previous_start'], 'endDate' => $sseo_report['window']['previous_end'], 'dimensions' => array( 'page' ), 'rowLimit' => 1000 ) === ( $sseo_bodies[3] ?? null )
+		&& array( 'startDate' => $sseo_report['window']['start'], 'endDate' => $sseo_end, 'dimensions' => array( 'query', 'page' ), 'rowLimit' => 5000 ) === ( $sseo_bodies[4] ?? null )
+		&& 'simple seo' === $sseo_report['queries'][0]['keys'][0] && 2 === count( $sseo_report['pages'] ) && 5 === count( $sseo_bodies ) && 1000 === Simple_SEO_Search_Console::POOL && 5000 === Simple_SEO_Search_Console::PAIRS,
 		$sseo_bodies
 	);
+	sseo_check(
+		'the site: the pairs close to the top, the most shown first; the pages that lost clicks, a page gone too',
+		array( 'близько', '<b>x</b>', 'межа' ) === $sseo_keys( $sseo_report['near'] ) && home_url( '/b/' ) === $sseo_report['near'][0]['keys'][1]
+		&& array( home_url( '/drop/' ), home_url( '/gone/' ) ) === array_column( $sseo_report['losing'], 'url' ) && 3 === $sseo_report['losing'][0]['clicks'] && 10 === $sseo_report['losing'][0]['previous_clicks'] && 0 === $sseo_report['losing'][1]['impressions'],
+		array( $sseo_report['near'], $sseo_report['losing'] )
+	);
+	$sseo_n = count( $GLOBALS['sseo_gc_requests'] );
+	Simple_SEO_Search_Console::site_report( 28 );
+	$sseo_kept = implode( '', array_map( 'maybe_serialize', (array) $GLOBALS['wpdb']->get_col( "SELECT option_value FROM {$GLOBALS['wpdb']->options} WHERE option_name LIKE '\\_transient\\_simple\\_seo\\_gsc\\_%'" ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	sseo_check( 'the site: all of it is kept; of the pairs only those picked, not the thousands Google gives', $sseo_n === count( $GLOBALS['sseo_gc_requests'] ) && str_contains( $sseo_kept, 'близько' ) && ! str_contains( $sseo_kept, 'низько' ) && ! str_contains( $sseo_kept, 'за межею' ) );
 	$GLOBALS['sseo_gc_requests'] = array();
 	$sseo_val = Simple_SEO_Search_Console::site_report( 7 );
 	$sseo_bodies = array_values( array_filter( array_map( static fn( array $request ): array => (array) json_decode( (string) ( $request[1]['body'] ?? '' ), true ), $GLOBALS['sseo_gc_requests'] ) ) );
@@ -4868,6 +4993,17 @@ try {
 	update_option( Simple_SEO_Search_Console::OPTION, array( 'property' => 'https://www.example.com/' ) + $sseo_gc_row );
 	$sseo_val = Simple_SEO_Search_Console::site_report( 28 );
 	sseo_check( 'the site: an error on the way is the answer', is_wp_error( $sseo_val ) && 'simple_seo_gsc_403' === $sseo_val->get_error_code() );
+	$sseo_vals = array();
+	foreach ( array( 'queries' => array( 'query' ), 'pairs' => array( 'query', 'page' ) ) as $sseo_name => $sseo_dimensions ) {
+		$sseo_gc_answer = static function ( string $url, array $args ) use ( $sseo_gc_reply, $sseo_gc_saved_answer, $sseo_dimensions ): array {
+			$body = json_decode( (string) ( $args['body'] ?? '' ), true );
+			return $sseo_dimensions === ( $body['dimensions'] ?? null ) ? $sseo_gc_reply( 500, array( 'error' => array( 'message' => 'down' ) ) ) : $sseo_gc_saved_answer( $url, $args );
+		};
+		update_option( Simple_SEO_Search_Console::OPTION, array( 'property' => 'https://' . $sseo_name . '.example.com/' ) + $sseo_gc_row );
+		$sseo_val                = Simple_SEO_Search_Console::site_report( 28 );
+		$sseo_vals[ $sseo_name ] = is_wp_error( $sseo_val ) ? $sseo_val->get_error_code() : 'report';
+	}
+	sseo_check( 'the site: an error of the queries or of the pairs is the answer too', array( 'queries' => 'simple_seo_gsc_500', 'pairs' => 'simple_seo_gsc_500' ) === $sseo_vals, $sseo_vals );
 	$sseo_gc_answer = $sseo_gc_saved_answer;
 	update_option( Simple_SEO_Search_Console::OPTION, array( 'property' => 'sc-domain:example.com' ) + $sseo_gc_row );
 
@@ -4891,6 +5027,30 @@ try {
 		&& str_contains( $sseo_html2, '>/сторінка/?a=1</a></td>' ) && str_contains( $sseo_html2, 'href="' . esc_url( home_url( '/%D1%81%D1%82%D0%BE%D1%80%D1%96%D0%BD%D0%BA%D0%B0/?a=1' ) ) . '"' ) && ( ! Simple_SEO_WP_Loc::languages() xor str_contains( $sseo_html2, '<th scope="col" class="simple-seo-gsc-language">Language</th>' ) ),
 		$sseo_html2
 	);
+	$sseo_lost = Simple_SEO_Search_Console::losing( $sseo_now, $sseo_before, true );
+	$sseo_lost[] = array( 'url' => '/up', 'clicks' => 1, 'previous_clicks' => 2, 'impressions' => 9, 'position' => 2.0, 'previous_position' => 3.0 );
+	$sseo_html   = Simple_SEO_Search_Console::render_losing( $sseo_lost );
+	$sseo_lang   = Simple_SEO_WP_Loc::languages() ? '<td class="simple-seo-gsc-language"></td>' : '';
+	sseo_check(
+		'the pages that lost clicks: each linked, its clicks now and before, the loss and its share, its position now with how it moved; a page gone says so and has no position',
+		str_contains( $sseo_html, '<thead><tr><th scope="col">Page</th>' . ( $sseo_lang ? '<th scope="col" class="simple-seo-gsc-language">Language</th>' : '' ) . '<th scope="col" class="num">Clicks</th><th scope="col" class="num">Before</th><th scope="col" class="num">Lost</th><th scope="col" class="num">Position</th></tr></thead>' )
+		&& str_contains( $sseo_html, '<tr><td><a href="/a" target="_blank" rel="noopener">/a</a></td>' . $sseo_lang . '<td class="num" data-label="Clicks">5</td><td class="num" data-label="Before">8</td><td class="num" data-label="Lost"><span class="simple-seo-gsc-change is-bad">−3 (−38%)</span></td><td class="num" data-label="Position">3.0 <span class="simple-seo-gsc-change is-bad">+0.5</span></td></tr>' )
+		&& str_contains( $sseo_html, '<tr><td><a href="/d" target="_blank" rel="noopener">/d</a> <span class="simple-seo-gsc-gone">Google shows it no more</span></td>' . $sseo_lang . '<td class="num" data-label="Clicks">0</td><td class="num" data-label="Before">3</td><td class="num" data-label="Lost"><span class="simple-seo-gsc-change is-bad">−3 (−100%)</span></td><td class="num" data-label="Position">—</td></tr>' )
+		&& str_contains( $sseo_html, '<td class="num" data-label="Position">2.0 <span class="simple-seo-gsc-change is-good">−1.0</span></td>' ) && str_contains( $sseo_html, 'simple-seo-gsc-table simple-seo-gsc-losing' ),
+		$sseo_html
+	);
+	$sseo_html = sseo_capture(
+		static function () use ( $sseo_report ): void {
+			$days      = 28;
+			$connected = true;
+			$report    = array(
+				'near'   => array(),
+				'losing' => array(),
+			) + $sseo_report;
+			require SIMPLE_SEO_DIR . 'includes/views/search-console.php';
+		}
+	);
+	sseo_check( 'the page: no queries close to the top, no page that lost clicks, each said', str_contains( $sseo_html, '<h2>Close to the top</h2>' ) && str_contains( $sseo_html, '<p>No queries at these positions in these days.</p>' ) && str_contains( $sseo_html, '<p>No page lost clicks.</p>' ) && ! str_contains( $sseo_html, 'simple-seo-gsc-losing' ), $sseo_html );
 	sseo_check( 'an address of another site stays whole; a day in the format of the site', 'https://other.example/a b' === Simple_SEO_Search_Console::path( 'https://other.example/a%20b' ) && '/' === Simple_SEO_Search_Console::path( home_url() ) && wp_date( get_option( 'date_format' ), strtotime( '2026-03-07 12:00:00 UTC' ), new DateTimeZone( 'UTC' ) ) === Simple_SEO_Search_Console::date( '2026-03-07' ) );
 
 	// A post.
@@ -4904,14 +5064,168 @@ try {
 	$sseo_bodies = array_values( array_filter( array_map( static fn( array $request ): array => (array) json_decode( (string) ( $request[1]['body'] ?? '' ), true ), $GLOBALS['sseo_gc_requests'] ) ) );
 	$sseo_filter = array( array( 'filters' => array( array( 'dimension' => 'page', 'operator' => 'equals', 'expression' => get_permalink( $sseo_gc_post ) ) ) ) );
 	sseo_check(
-		'a post: its address exactly, in the last 28 days with data; its totals and top queries',
-		is_array( $sseo_val ) && get_permalink( $sseo_gc_post ) === $sseo_val['url'] && Simple_SEO_Search_Console::window( $sseo_end, 28 ) === $sseo_val['window'] && array( 'clicks' => 7, 'impressions' => 70, 'ctr' => 0.1, 'position' => 5.5 ) === $sseo_val['totals'] && 'запит сторінки' === $sseo_val['queries'][0]['keys'][0]
-		&& 2 === count( $sseo_bodies ) && $sseo_filter === $sseo_bodies[0]['dimensionFilterGroups'] && array( 'page' ) === $sseo_bodies[0]['dimensions'] && 1 === $sseo_bodies[0]['rowLimit'] && $sseo_filter === $sseo_bodies[1]['dimensionFilterGroups'] && array( 'query' ) === $sseo_bodies[1]['dimensions'] && 10 === $sseo_bodies[1]['rowLimit'],
+		'a post: its address exactly, in the last 28 days with data; its totals, top queries (as Google orders them, at most 10) and those close to the top of many',
+		is_array( $sseo_val ) && get_permalink( $sseo_gc_post ) === $sseo_val['url'] && Simple_SEO_Search_Console::window( $sseo_end, 28 ) === $sseo_val['window'] && array( 'clicks' => 7, 'impressions' => 70, 'ctr' => 0.1, 'position' => 5.5 ) === $sseo_val['totals'] && array( 'запит сторінки', 'далі', 'ще далі' ) === $sseo_keys( $sseo_val['queries'] ) && array( 'ще далі', 'далі' ) === $sseo_keys( $sseo_val['near'] )
+		&& 2 === count( $sseo_bodies ) && $sseo_filter === $sseo_bodies[0]['dimensionFilterGroups'] && array( 'page' ) === $sseo_bodies[0]['dimensions'] && 1 === $sseo_bodies[0]['rowLimit'] && $sseo_filter === $sseo_bodies[1]['dimensionFilterGroups'] && array( 'query' ) === $sseo_bodies[1]['dimensions'] && 1000 === $sseo_bodies[1]['rowLimit'],
 		array( $sseo_val, $sseo_bodies )
 	);
 	$sseo_html = Simple_SEO_Search_Console::render_post_report( $sseo_gc_post );
 	$sseo_val  = Simple_SEO_Search_Console::post_report( $sseo_gc_draft );
 	sseo_check( 'a post shown: the days, its totals without changes, its queries; a draft has none', str_contains( $sseo_html, 'Google search, ' ) && str_contains( $sseo_html, '<dt>Clicks</dt><dd><strong>7</strong></dd>' ) && ! str_contains( $sseo_html, 'simple-seo-gsc-change' ) && str_contains( $sseo_html, '<td>запит сторінки</td>' ) && is_wp_error( $sseo_val ) && 'simple_seo_gsc_unpublished' === $sseo_val->get_error_code(), $sseo_html );
+
+	// How Google indexes a post: URL Inspection. The answers kept so far are forgotten (not the token).
+	$sseo_gc_forget_answers = static function (): void {
+		foreach ( (array) $GLOBALS['wpdb']->get_col( "SELECT option_name FROM {$GLOBALS['wpdb']->options} WHERE option_name LIKE '\\_transient\\_simple\\_seo\\_gsc\\_%' AND option_name <> '_transient_simple_seo_gsc_token'" ) as $sseo_name ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			delete_transient( substr( (string) $sseo_name, strlen( '_transient_' ) ) );
+		}
+	};
+	$sseo_gc_forget_answers();
+	wp_set_current_user( $sseo_u['administrator'] );
+	$GLOBALS['sseo_gc_requests'] = array();
+	$sseo_val = Simple_SEO_Search_Console::inspect( home_url( '/gsc-post/' ) );
+	$sseo_req = end( $GLOBALS['sseo_gc_requests'] );
+	sseo_check(
+		'an inspection: POST to URL Inspection with the address, the property and the language of the user (BCP 47)',
+		'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect' === Simple_SEO_Search_Console::INSPECT && Simple_SEO_Search_Console::INSPECT === $sseo_req[0] && 'POST' === $sseo_req[1]['method'] && 'Bearer tok-1' === ( $sseo_req[1]['headers']['Authorization'] ?? '' )
+		&& array( 'inspectionUrl' => home_url( '/gsc-post/' ), 'siteUrl' => 'sc-domain:example.com', 'languageCode' => 'en-US' ) === json_decode( $sseo_req[1]['body'], true ),
+		$sseo_req
+	);
+	sseo_check(
+		'an inspection read: the verdict, Google\'s words, the states, the crawl, the canonicals, the sitemaps and pages once each, the rich results by type with their problems once each, the link',
+		array(
+			'verdict'          => 'PASS',
+			'coverage'         => 'Submitted and <b>indexed</b>',
+			'indexing'         => 'INDEXING_ALLOWED',
+			'robots'           => 'ALLOWED',
+			'fetch'            => 'SUCCESSFUL',
+			'crawled'          => '2026-12-01T10:20:30Z',
+			'crawled_as'       => 'MOBILE',
+			'google_canonical' => home_url( '/gsc-post/' ),
+			'user_canonical'   => home_url( '/gsc-post/' ),
+			'sitemaps'         => array( home_url( '/sitemap_index.xml' ) ),
+			'referring'        => array( home_url( '/a/' ), home_url( '/b/' ), home_url( '/c/' ), home_url( '/d/' ), home_url( '/e/' ) ),
+			'rich'             => array(
+				array( 'type' => 'Breadcrumbs', 'items' => 1, 'errors' => array(), 'warnings' => array() ),
+				array( 'type' => 'FAQ', 'items' => 2, 'errors' => array( 'Bad' ), 'warnings' => array( 'Missing field "<name>"' ) ),
+			),
+			'link'             => 'https://search.google.com/search-console/inspect?resource_id=sc-domain:example.com&id=abc',
+		) === $sseo_val,
+		$sseo_val
+	);
+	$sseo_val = Simple_SEO_Search_Console::inspection( array( 'inspectionResult' => array( 'indexStatusResult' => array( 'verdict' => array( 'x' ), 'sitemap' => 'one', 'referringUrls' => array( '', 5 ) ), 'richResultsResult' => array( 'detectedItems' => array( array( 'richResultType' => 'FAQ', 'items' => 'x' ) ) ) ) ) );
+	sseo_check(
+		'an inspection read: junk is nothing; an answer with nothing is empty',
+		'' === $sseo_val['verdict'] && array() === $sseo_val['sitemaps'] && array() === $sseo_val['referring'] && array( array( 'type' => 'FAQ', 'items' => 0, 'errors' => array(), 'warnings' => array() ) ) === $sseo_val['rich']
+		&& array( '', '', array(), array(), '' ) === array( Simple_SEO_Search_Console::inspection( array() )['verdict'], Simple_SEO_Search_Console::inspection( array( 'inspectionResult' => 'x' ) )['link'], Simple_SEO_Search_Console::inspection( array() )['rich'], Simple_SEO_Search_Console::inspection( array() )['sitemaps'], Simple_SEO_Search_Console::inspection( array() )['google_canonical'] ),
+		$sseo_val
+	);
+	$sseo_n = count( $GLOBALS['sseo_gc_requests'] );
+	Simple_SEO_Search_Console::inspect( home_url( '/gsc-post/' ) );
+	$sseo_n2 = count( $GLOBALS['sseo_gc_requests'] );
+	update_user_meta( get_current_user_id(), 'locale', 'de_DE_formal' );
+	Simple_SEO_Search_Console::inspect( home_url( '/gsc-post/' ) );
+	$sseo_req = end( $GLOBALS['sseo_gc_requests'] );
+	update_user_meta( get_current_user_id(), 'locale', 'uk' );
+	Simple_SEO_Search_Console::inspect( home_url( '/gsc-post/' ) );
+	$sseo_req2 = end( $GLOBALS['sseo_gc_requests'] );
+	delete_user_meta( get_current_user_id(), 'locale' );
+	sseo_check(
+		'an inspection is kept for hours; another language is another question: its language and region only',
+		$sseo_n === $sseo_n2 && 'de-DE' === ( json_decode( $sseo_req[1]['body'], true )['languageCode'] ?? '' ) && 'uk' === ( json_decode( $sseo_req2[1]['body'], true )['languageCode'] ?? '' ) && $sseo_n2 + 2 === count( $GLOBALS['sseo_gc_requests'] ),
+		array( $sseo_req[1]['body'] ?? '', $sseo_req2[1]['body'] ?? '' )
+	);
+	$sseo_val = Simple_SEO_Search_Console::inspect_post( $sseo_gc_draft );
+	sseo_check( 'a draft is not inspected; a published post at its own address', is_wp_error( $sseo_val ) && 'simple_seo_gsc_unpublished' === $sseo_val->get_error_code() && Simple_SEO_Search_Console::inspect( get_permalink( $sseo_gc_post ) ) === Simple_SEO_Search_Console::inspect_post( $sseo_gc_post ) );
+
+	// How an inspection is shown.
+	$sseo_gc_read = Simple_SEO_Search_Console::inspection( $sseo_gc_inspection );
+	$sseo_link    = static fn( string $url, string $text ): string => '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . $text . '</a>';
+	$sseo_html    = Simple_SEO_Search_Console::render_inspection( $sseo_gc_read );
+	sseo_check(
+		'an inspection shown: the verdict with Google\'s words escaped; the crawl, the canonical, the sitemaps, three pages that lead to it and how many more, the rich results with their problems escaped; the link to Search Console',
+		str_starts_with( $sseo_html, '<div class="simple-seo-gsc-index is-good"><p class="simple-seo-gsc-verdict"><strong>In the index of Google</strong> — Submitted and &lt;b&gt;indexed&lt;/b&gt;</p><ul class="simple-seo-gsc-facts">' )
+		&& str_contains( $sseo_html, '<li>Last crawled ' . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( '2026-12-01T10:20:30Z' ) ) . ', as a smartphone.</li>' )
+		&& str_contains( $sseo_html, '<li>Google takes the canonical address the page gives.</li>' )
+		&& str_contains( $sseo_html, '<li>Sitemaps that list it: ' . $sseo_link( home_url( '/sitemap_index.xml' ), '/sitemap_index.xml' ) . '.</li>' )
+		&& str_contains( $sseo_html, '<li>Pages Google found that lead to it: ' . $sseo_link( home_url( '/a/' ), '/a/' ) . ', ' . $sseo_link( home_url( '/b/' ), '/b/' ) . ', ' . $sseo_link( home_url( '/c/' ), '/c/' ) . ' and 2 more.</li>' )
+		&& str_contains( $sseo_html, '<li>Rich result Breadcrumbs, items: 1.</li><li class="is-bad">Rich result FAQ, items: 2. Errors: Bad. Warnings: Missing field &quot;&lt;name&gt;&quot;.</li></ul>' )
+		&& str_ends_with( $sseo_html, '<p><a href="https://search.google.com/search-console/inspect?resource_id=sc-domain:example.com&#038;id=abc" target="_blank" rel="noopener">Open the inspection in Search Console</a> <span class="description">There Google can be asked to crawl the page again.</span></p></div>' )
+		&& ! str_contains( $sseo_html, 'could not fetch' ) && ! str_contains( $sseo_html, 'robots.txt' ) && ! str_contains( $sseo_html, 'noindex' ),
+		$sseo_html
+	);
+	$sseo_html = Simple_SEO_Search_Console::render_inspection(
+		array(
+			'verdict'          => 'FAIL',
+			'coverage'         => '',
+			'fetch'            => 'SERVER_ERROR',
+			'robots'           => 'DISALLOWED',
+			'indexing'         => 'BLOCKED_BY_HTTP_HEADER',
+			'crawled'          => '',
+			'google_canonical' => 'https://other.example/a',
+			'user_canonical'   => 'javascript:alert(1)',
+			'sitemaps'         => array(),
+			'referring'        => array( home_url( '/a/' ) ),
+			'rich'             => array( array( 'type' => 'FAQ', 'items' => 1, 'errors' => array(), 'warnings' => array( 'w' ) ) ),
+			'link'             => '',
+		) + $sseo_gc_read
+	);
+	sseo_check(
+		'an inspection shown: an error, not crawled, could not fetch, robots.txt, noindex in a header, another canonical chosen (no script in a link); no link without one',
+		str_starts_with( $sseo_html, '<div class="simple-seo-gsc-index is-bad"><p class="simple-seo-gsc-verdict"><strong>Not in the index of Google: an error keeps it out</strong></p>' )
+		&& str_contains( $sseo_html, '<li>Google has not crawled it yet.</li>' ) && str_contains( $sseo_html, '<li class="is-bad">Google could not fetch the page: the server answered with an error 5xx.</li>' )
+		&& str_contains( $sseo_html, '<li class="is-warn">robots.txt does not let Google crawl the page.</li>' ) && str_contains( $sseo_html, '<li class="is-warn">The page asks not to be indexed: noindex in its X-Robots-Tag header.</li>' )
+		&& str_contains( $sseo_html, '<li class="is-warn">Google chose another canonical address, ' . $sseo_link( 'https://other.example/a', 'https://other.example/a' ) . '; the page gives ' ) && ! str_contains( $sseo_html, 'href="javascript' )
+		&& str_contains( $sseo_html, '<li>Pages Google found that lead to it: ' . $sseo_link( home_url( '/a/' ), '/a/' ) . '.</li>' ) && str_contains( $sseo_html, '<li class="is-warn">Rich result FAQ, items: 1. Warnings: w.</li>' ) && ! str_contains( $sseo_html, 'Sitemaps' ) && ! str_contains( $sseo_html, '<p><a' ) && str_ends_with( $sseo_html, '</ul></div>' ),
+		$sseo_html
+	);
+	$sseo_vals = array();
+	foreach ( array(
+		array( 'verdict' => 'NEUTRAL', 'fetch' => 'BLOCKED_ROBOTS_TXT', 'robots' => 'DISALLOWED', 'indexing' => 'BLOCKED_BY_META_TAG', 'crawled_as' => 'DESKTOP', 'user_canonical' => '' ),
+		array( 'verdict' => 'PARTIAL', 'fetch' => 'SOFT_404', 'crawled_as' => '', 'google_canonical' => '' ),
+		array( 'verdict' => 'VERDICT_UNSPECIFIED', 'fetch' => 'PAGE_FETCH_STATE_UNSPECIFIED', 'crawled' => 'not a time' ),
+	) as $sseo_change ) {
+		$sseo_vals[] = Simple_SEO_Search_Console::render_inspection( $sseo_change + $sseo_gc_read );
+	}
+	$sseo_when = wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( '2026-12-01T10:20:30Z' ) );
+	sseo_check(
+		'an inspection shown: not in the index; robots.txt said once; noindex in the meta tag; no canonical of the page; a crawl as a computer or as nobody knows; with warnings; a soft 404; no verdict; an unknown state says nothing',
+		str_contains( $sseo_vals[0], 'class="simple-seo-gsc-index is-neutral"><p class="simple-seo-gsc-verdict"><strong>Not in the index of Google</strong> — ' ) && 1 === substr_count( $sseo_vals[0], 'robots.txt' ) && str_contains( $sseo_vals[0], '<li class="is-bad">Google could not fetch the page: robots.txt keeps it out.</li>' )
+		&& str_contains( $sseo_vals[0], 'noindex in its robots meta tag.</li>' ) && str_contains( $sseo_vals[0], '<li>The page gives no canonical address; Google chose ' . $sseo_link( home_url( '/gsc-post/' ), '/gsc-post/' ) . '.</li>' ) && str_contains( $sseo_vals[0], '<li>Last crawled ' . $sseo_when . ', as a computer.</li>' )
+		&& str_contains( $sseo_vals[1], 'is-warn"><p class="simple-seo-gsc-verdict"><strong>In the index of Google, with warnings</strong>' ) && str_contains( $sseo_vals[1], '<li class="is-bad">Google takes the page for one that is not there (soft 404)' ) && str_contains( $sseo_vals[1], '<li>Last crawled ' . $sseo_when . '.</li>' ) && ! str_contains( $sseo_vals[1], 'canonical' )
+		&& str_contains( $sseo_vals[2], 'is-neutral"><p class="simple-seo-gsc-verdict"><strong>Google gave no verdict</strong>' ) && ! str_contains( $sseo_vals[2], 'could not fetch' ) && str_contains( $sseo_vals[2], '<li>Google has not crawled it yet.</li>' ),
+		$sseo_vals
+	);
+	sseo_check( 'an inspection shown: an error, escaped', '<p class="simple-seo-gsc-error">no &lt;b&gt;</p>' === Simple_SEO_Search_Console::render_inspection( new WP_Error( 'x', 'no <b>' ) ) );
+
+	$sseo_html = Simple_SEO_Search_Console::render_post_report( $sseo_gc_post );
+	sseo_check(
+		'a post shown: how Google indexes it first, then its search data, then its queries close to the top, the most shown first',
+		str_starts_with( $sseo_html, '<h4>Indexing</h4><div class="simple-seo-gsc-index is-good">' ) && strpos( $sseo_html, 'simple-seo-gsc-index' ) < strpos( $sseo_html, 'Google search, ' )
+		&& (bool) preg_match( '#<h4>Close to the top</h4><p class="description">Queries of this page at positions 8–20, [^<]+</p><table [^>]+>.*<td>ще далі</td>.*<td>далі</td>.*</table>$#s', $sseo_html ) && ! str_contains( substr( $sseo_html, (int) strpos( $sseo_html, 'Close to the top' ) ), 'запит сторінки' ),
+		$sseo_html
+	);
+	$sseo_gc_saved_answer = $sseo_gc_answer;
+	$sseo_gc_answer       = static fn( string $url, array $args ): array => Simple_SEO_Search_Console::INSPECT === $url ? $sseo_gc_reply( 403, array( 'error' => array( 'message' => 'no' ) ) ) : $sseo_gc_saved_answer( $url, $args );
+	$sseo_gc_forget_answers();
+	$sseo_html = Simple_SEO_Search_Console::render_post_report( $sseo_gc_post );
+	$sseo_n    = count( $GLOBALS['sseo_gc_requests'] );
+	Simple_SEO_Search_Console::inspect_post( $sseo_gc_post );
+	$sseo_kept_not = $sseo_n + 1 === count( $GLOBALS['sseo_gc_requests'] );
+	$sseo_gc_answer = static fn( string $url, array $args ): array => str_contains( $url, '/searchAnalytics/' ) ? $sseo_gc_reply( 500, array( 'error' => array( 'message' => 'down' ) ) ) : $sseo_gc_saved_answer( $url, $args );
+	$sseo_gc_forget_answers();
+	$sseo_html3 = Simple_SEO_Search_Console::render_post_report( $sseo_gc_post );
+	$sseo_gc_answer = $sseo_gc_saved_answer;
+	update_option( Simple_SEO_Search_Console::OPTION, array( 'property' => 'sc-domain:example.com' ) );
+	$sseo_html2 = Simple_SEO_Search_Console::render_post_report( $sseo_gc_post );
+	update_option( Simple_SEO_Search_Console::OPTION, array( 'property' => 'sc-domain:example.com' ) + $sseo_gc_row );
+	sseo_check(
+		'a post shown: an inspection refused is said in its place, not kept, and the search data still come; one error that stops both is said once',
+		str_starts_with( $sseo_html, '<h4>Indexing</h4><p class="simple-seo-gsc-error">' ) && str_contains( $sseo_html, 'add ' . $sseo_gc_email . ' as a user' ) && str_contains( $sseo_html, 'Google search, ' ) && $sseo_kept_not
+		&& 1 === substr_count( $sseo_html2, 'simple-seo-gsc-error' ) && ! str_contains( $sseo_html2, '<h4>' ) && str_contains( $sseo_html2, 'Search Console is not connected.' )
+		&& str_starts_with( $sseo_html3, '<h4>Indexing</h4><div class="simple-seo-gsc-index is-good">' ) && str_ends_with( $sseo_html3, '</div><p class="simple-seo-gsc-error">Search Console answered 500: down</p>' ),
+		array( $sseo_html, $sseo_html2, $sseo_html3 )
+	);
+	wp_set_current_user( 0 );
 
 	sseo_check( 'who sees the data of a post: who sees the data of Search Console and edits the post', Simple_SEO_Search_Console::can_see_post( $sseo['posts']['gc_pub'] ) === false && ( wp_set_current_user( $sseo_u['editor'] ) && Simple_SEO_Search_Console::can_see_post( $sseo['posts']['gc_pub'] ) ) && ( wp_set_current_user( $sseo_u['author'] ) && ! Simple_SEO_Search_Console::can_see_post( $sseo['posts']['gc_pub'] ) ) && ( wp_set_current_user( $sseo_u['subscriber'] ) && ! Simple_SEO_Search_Console::can_see_post( $sseo['posts']['gc_pub'] ) ) && ! Simple_SEO_Search_Console::can_see_post( 999999 ) );
 	update_option( Simple_SEO_Access::OPTION, array( 'reports' => array( 'author' ) ) + Simple_SEO_Access::defaults() );
@@ -4964,11 +5278,19 @@ try {
 		$sseo_code( $sseo_ab( array( 'days' => 5 ) ) ),
 	);
 	sseo_check(
-		'the ability: the site for the days asked (28 by default), a published post; a draft, no such post, a period there is not',
-		Simple_SEO_Search_Console::site_report( 28 ) === $sseo_vals[0] && Simple_SEO_Search_Console::site_report( 7 ) === $sseo_vals[1] && Simple_SEO_Search_Console::post_report( $sseo_gc_post ) === $sseo_vals[2]
+		'the ability: the site for the days asked (28 by default) with the lists; a published post with how Google indexes it; a draft, no such post, a period there is not',
+		Simple_SEO_Search_Console::site_report( 28 ) === $sseo_vals[0] && Simple_SEO_Search_Console::site_report( 7 ) === $sseo_vals[1] && isset( $sseo_vals[0]['near'], $sseo_vals[0]['losing'] )
+			&& Simple_SEO_Search_Console::post_report( $sseo_gc_post ) + array( 'index' => Simple_SEO_Search_Console::inspect_post( $sseo_gc_post ) ) === $sseo_vals[2] && 'PASS' === ( $sseo_vals[2]['index']['verdict'] ?? '' )
 			&& array( 'simple_seo_gsc_unpublished', 'simple_seo_no_object', 'ability_invalid_input' ) === array_slice( $sseo_vals, 3 ),
 		array_slice( $sseo_vals, 3 )
 	);
+	$sseo_gc_saved_answer = $sseo_gc_answer;
+	$sseo_gc_answer       = static fn( string $url, array $args ): array => Simple_SEO_Search_Console::INSPECT === $url ? $sseo_gc_reply( 429, array( 'error' => array( 'message' => 'Quota' ) ) ) : $sseo_gc_saved_answer( $url, $args );
+	update_user_meta( get_current_user_id(), 'locale', 'fr_FR' );
+	$sseo_val = $sseo_ab( array( 'id' => $sseo['posts']['gc_pub'] ) );
+	delete_user_meta( get_current_user_id(), 'locale' );
+	$sseo_gc_answer = $sseo_gc_saved_answer;
+	sseo_check( 'the ability: an inspection refused is its error, and the data of the post still come', is_array( $sseo_val ) && array( 'error' => 'Google asks to wait: too many requests. Open this page again in a few minutes.' ) === ( $sseo_val['index'] ?? null ) && 7 === ( $sseo_val['totals']['clicks'] ?? 0 ), $sseo_val );
 	wp_set_current_user( $sseo_u['editor'] );
 	$sseo_vals = array( $sseo_code( $sseo_ab( array( 'id' => $sseo['posts']['gc_pub'] ) ) ) );
 	wp_set_current_user( $sseo_u['author'] );
@@ -4995,6 +5317,15 @@ try {
 		'the page: the periods, the one chosen current; the property and days; the totals; the queries and the pages',
 		str_contains( $sseo_html, '<h1>Search Console</h1>' ) && str_contains( $sseo_html, 'class="current" aria-current="page">7 days</a>' ) && str_contains( $sseo_html, esc_url( Simple_SEO_Search_Console::page_url( 90 ) ) . '">90 days</a>' ) && str_contains( $sseo_html, '<code>sc-domain:example.com</code>' )
 		&& str_contains( $sseo_html, 'compared with the 7 days before' ) && str_contains( $sseo_html, '<dt>Clicks</dt><dd><strong>70</strong> <span class="simple-seo-gsc-change' ) && str_contains( $sseo_html, 'Top queries' ) && str_contains( $sseo_html, '<td>simple seo</td>' ) && str_contains( $sseo_html, '>/сторінка/?a=1</a>' ),
+		$sseo_html
+	);
+	$sseo_lang = Simple_SEO_WP_Loc::languages() ? '<td class="simple-seo-gsc-language">' . Simple_SEO_Search_Console::language_of( home_url( '/b/' ) ) . '</td>' : '';
+	sseo_check(
+		'the page: the queries close to the top with their pages, the most shown first (escaped); the pages that lost clicks, after the period',
+		str_contains( $sseo_html, '<h2>Close to the top</h2>' ) && str_contains( $sseo_html, 'at positions 8–20, the most shown first' ) && str_contains( $sseo_html, '<th scope="col">Query</th><th scope="col">Page</th>' )
+		&& str_contains( $sseo_html, '<tr><td>близько</td><td class="simple-seo-gsc-key"><a href="' . esc_url( home_url( '/b/' ) ) . '" target="_blank" rel="noopener">/b/</a></td>' . $sseo_lang . '<td class="num" data-label="Clicks">2</td><td class="num" data-label="Impressions">500</td>' )
+		&& strpos( $sseo_html, '<td>близько</td>' ) < strpos( $sseo_html, '<td>&lt;b&gt;x&lt;/b&gt;</td>' ) && strpos( $sseo_html, '<td>&lt;b&gt;x&lt;/b&gt;</td>' ) < strpos( $sseo_html, '<td>межа</td>' ) && ! str_contains( $sseo_html, 'низько' )
+		&& strpos( $sseo_html, 'Close to the top' ) < strpos( $sseo_html, '<h2>Pages losing clicks</h2>' ) && str_contains( $sseo_html, 'than in the 7 days before, the biggest loss first' ) && str_contains( $sseo_html, '>/drop/</a></td>' ) && str_contains( $sseo_html, '>/gone/</a> <span class="simple-seo-gsc-gone">Google shows it no more</span></td>' ),
 		$sseo_html
 	);
 	sseo_check( 'the address of the page: the period unless it is the default one', admin_url( 'admin.php?page=simple-seo-search-console' ) === Simple_SEO_Search_Console::page_url() && admin_url( 'admin.php?page=simple-seo-search-console&days=7' ) === Simple_SEO_Search_Console::page_url( 7 ) );

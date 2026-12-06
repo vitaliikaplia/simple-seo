@@ -1,8 +1,9 @@
 <?php
 /**
  * Search Console (decisions/integrations): the data of Google Search Console in the admin — the
- * clicks, impressions, CTR and position of the site with its top queries and pages, on a page
- * under the SEO menu, and those of a post in its SEO box.
+ * clicks, impressions, CTR and position of the site with its top queries and pages, the queries
+ * close to the top and the pages losing clicks, on a page under the SEO menu; those of a post and
+ * how Google indexes it (URL Inspection) in its SEO box.
  *
  * Simple SEO reads them as a service account of Google: its JSON key is pasted on the Search
  * Console tab, and the account is added to the property in Search Console as a user. The token is
@@ -30,6 +31,9 @@ final class Simple_SEO_Search_Console {
 
 	public const API = 'https://www.googleapis.com/webmasters/v3/';
 
+	/** URL Inspection: how Google indexes one address of a property. */
+	public const INSPECT = 'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect';
+
 	/** Transients: the token, the properties the account sees and the answers of Google. */
 	public const CACHE = 'simple_seo_gsc_';
 
@@ -49,6 +53,15 @@ final class Simple_SEO_Search_Console {
 
 	/** Top queries of a post shown. */
 	public const POST_ROWS = 10;
+
+	/** Positions close to the top, the first and the last: the end of the first page of results and the second one. */
+	public const NEAR = array( 8, 20 );
+
+	/** Rows asked for to pick a list from: the pages of a period, the queries of a post. */
+	public const POOL = 1000;
+
+	/** Pairs of a query and a page asked for to pick those close to the top from. */
+	public const PAIRS = 5000;
 
 	/** Search Console counts days in Pacific time. */
 	private const TIMEZONE = 'America/Los_Angeles';
@@ -401,7 +414,7 @@ final class Simple_SEO_Search_Console {
 	}
 
 	/**
-	 * A request to the API of Search Console.
+	 * A request to the API of Search Console: a path under API, or an address of its own.
 	 *
 	 * @param array<string, mixed>|null $body
 	 * @return array<string, mixed>|WP_Error
@@ -425,7 +438,7 @@ final class Simple_SEO_Search_Console {
 			$args['body']                    = (string) wp_json_encode( $body, JSON_UNESCAPED_SLASHES );
 		}
 
-		$response = wp_remote_request( self::API . $path, $args );
+		$response = wp_remote_request( str_starts_with( $path, 'https://' ) ? $path : self::API . $path, $args );
 		if ( is_wp_error( $response ) ) {
 			return self::network_error( $response );
 		}
@@ -576,12 +589,38 @@ final class Simple_SEO_Search_Console {
 	 * @return array<int, array{keys: string[], clicks: int, impressions: int, position: float}>|WP_Error
 	 */
 	public static function query( string $property, array $request ) {
-		$cache = self::CACHE . md5( self::fingerprint() . '|' . $property . '|' . wp_json_encode( $request ) );
+		return self::remember( $property . '|' . wp_json_encode( $request ), static fn() => self::fetch( $property, $request ) );
+	}
+
+	/**
+	 * A value kept for some hours under a name (with the key, so a new key gets new answers),
+	 * made when there is none; an error is not kept.
+	 *
+	 * @param callable(): (array<int|string, mixed>|WP_Error) $make
+	 * @return array<int|string, mixed>|WP_Error
+	 */
+	private static function remember( string $name, callable $make ) {
+		$cache = self::CACHE . md5( self::fingerprint() . '|' . $name );
 		$saved = get_transient( $cache );
 		if ( is_array( $saved ) ) {
 			return $saved;
 		}
 
+		$value = $make();
+		if ( is_array( $value ) ) {
+			set_transient( $cache, $value, self::TTL );
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Rows of the search analytics of a property, asked for now.
+	 *
+	 * @param array<string, mixed> $request
+	 * @return array<int, array{keys: string[], clicks: int, impressions: int, position: float}>|WP_Error
+	 */
+	private static function fetch( string $property, array $request ) {
 		$data = self::api( 'POST', 'sites/' . rawurlencode( $property ) . '/searchAnalytics/query', $request );
 		if ( is_wp_error( $data ) ) {
 			return $data;
@@ -599,7 +638,6 @@ final class Simple_SEO_Search_Console {
 				'position'    => (float) ( $row['position'] ?? 0 ),
 			);
 		}
-		set_transient( $cache, $rows, self::TTL );
 
 		return $rows;
 	}
@@ -691,7 +729,8 @@ final class Simple_SEO_Search_Console {
 
 	/**
 	 * The data of the site for a period: the totals of the period and of the one before it, the
-	 * top queries and the top pages; with no rows when Search Console has no data yet.
+	 * top queries and the top pages, the queries close to the top and the pages that lost clicks;
+	 * with no rows when Search Console has no data yet.
 	 *
 	 * @return array<string, mixed>|WP_Error
 	 */
@@ -714,6 +753,8 @@ final class Simple_SEO_Search_Console {
 			'previous' => self::totals( array() ),
 			'queries'  => array(),
 			'pages'    => array(),
+			'near'     => array(),
+			'losing'   => array(),
 		);
 		if ( ! $by_date ) {
 			return $report;
@@ -724,23 +765,133 @@ final class Simple_SEO_Search_Console {
 		$report['current']  = self::totals( array_filter( $by_date, static fn( string $date ): bool => $date >= $window['start'] && $date <= $window['end'], ARRAY_FILTER_USE_KEY ) );
 		$report['previous'] = self::totals( array_filter( $by_date, static fn( string $date ): bool => $date >= $window['previous_start'] && $date <= $window['previous_end'], ARRAY_FILTER_USE_KEY ) );
 
-		foreach ( array( 'queries' => 'query', 'pages' => 'page' ) as $part => $dimension ) {
-			$rows = self::query(
+		$queries = self::query(
+			$property,
+			array(
+				'startDate'  => $window['start'],
+				'endDate'    => $window['end'],
+				'dimensions' => array( 'query' ),
+				'rowLimit'   => self::ROWS,
+			)
+		);
+		if ( is_wp_error( $queries ) ) {
+			return $queries;
+		}
+		// The pages of both periods, many of each: the top ones and those that lost clicks come of them.
+		$pages = array();
+		foreach ( array( 'now' => array( $window['start'], $window['end'] ), 'before' => array( $window['previous_start'], $window['previous_end'] ) ) as $when => $days_of ) {
+			$pages[ $when ] = self::query(
 				$property,
 				array(
-					'startDate'  => $window['start'],
-					'endDate'    => $window['end'],
-					'dimensions' => array( $dimension ),
-					'rowLimit'   => self::ROWS,
+					'startDate'  => $days_of[0],
+					'endDate'    => $days_of[1],
+					'dimensions' => array( 'page' ),
+					'rowLimit'   => self::POOL,
 				)
 			);
-			if ( is_wp_error( $rows ) ) {
-				return $rows;
+			if ( is_wp_error( $pages[ $when ] ) ) {
+				return $pages[ $when ];
 			}
-			$report[ $part ] = $rows;
+		}
+		$near = self::near( $property, $window );
+		if ( is_wp_error( $near ) ) {
+			return $near;
 		}
 
+		$report['queries'] = $queries;
+		$report['pages']   = array_slice( $pages['now'], 0, self::ROWS );
+		$report['near']    = $near;
+		$report['losing']  = self::losing( $pages['now'], $pages['before'], count( $pages['now'] ) < self::POOL );
+
 		return $report;
+	}
+
+	/**
+	 * The pairs of a query and a page of the site close to the top in a period, as close_to_top()
+	 * picks them; kept as picked, not as Google gives them (thousands of rows).
+	 *
+	 * @param array{start: string, end: string} $window
+	 * @return array<int, array{keys: string[], clicks: int, impressions: int, position: float}>|WP_Error
+	 */
+	private static function near( string $property, array $window ) {
+		$request = array(
+			'startDate'  => $window['start'],
+			'endDate'    => $window['end'],
+			'dimensions' => array( 'query', 'page' ),
+			'rowLimit'   => self::PAIRS,
+		);
+
+		return self::remember(
+			'near|' . $property . '|' . wp_json_encode( $request ),
+			static function () use ( $property, $request ) {
+				$rows = self::fetch( $property, $request );
+
+				return is_wp_error( $rows ) ? $rows : self::close_to_top( $rows, self::ROWS );
+			}
+		);
+	}
+
+	/**
+	 * The rows at positions close to the top (NEAR, the position rounded as shown), the most shown
+	 * first, then the most clicked: those the easiest to bring to the first page; at most some.
+	 *
+	 * @param array<int, array{keys: string[], clicks: int, impressions: int, position: float}> $rows
+	 * @return array<int, array{keys: string[], clicks: int, impressions: int, position: float}>
+	 */
+	public static function close_to_top( array $rows, int $limit ): array {
+		$rows = array_values(
+			array_filter(
+				$rows,
+				static function ( array $row ): bool {
+					$position = round( (float) $row['position'], 1 );
+
+					return $position >= self::NEAR[0] && $position <= self::NEAR[1];
+				}
+			)
+		);
+		usort( $rows, static fn( array $a, array $b ): int => array( $b['impressions'], $b['clicks'] ) <=> array( $a['impressions'], $a['clicks'] ) );
+
+		return array_slice( $rows, 0, $limit );
+	}
+
+	/**
+	 * The pages that had clicks in the period before and fewer in this one, the most lost first,
+	 * each with its clicks and position then and now. A page missing now had no impressions, unless
+	 * the rows of now are cut short (not complete): then it may be just below them, and is left out.
+	 *
+	 * @param array<int, array{keys: string[], clicks: int, impressions: int, position: float}> $now
+	 * @param array<int, array{keys: string[], clicks: int, impressions: int, position: float}> $before
+	 * @return array<int, array{url: string, clicks: int, previous_clicks: int, impressions: int, position: float, previous_position: float}>
+	 */
+	public static function losing( array $now, array $before, bool $complete ): array {
+		$current = array();
+		foreach ( $now as $row ) {
+			$current[ (string) ( $row['keys'][0] ?? '' ) ] = $row;
+		}
+
+		$lost = array();
+		foreach ( $before as $row ) {
+			$url  = (string) ( $row['keys'][0] ?? '' );
+			$then = $current[ $url ] ?? null;
+			if ( '' === $url || ( null === $then && ! $complete ) ) {
+				continue;
+			}
+			$clicks = null !== $then ? (int) $then['clicks'] : 0;
+			if ( $clicks >= $row['clicks'] ) {
+				continue;
+			}
+			$lost[] = array(
+				'url'               => $url,
+				'clicks'            => $clicks,
+				'previous_clicks'   => (int) $row['clicks'],
+				'impressions'       => null !== $then ? (int) $then['impressions'] : 0,
+				'position'          => null !== $then ? (float) $then['position'] : 0.0,
+				'previous_position' => (float) $row['position'],
+			);
+		}
+		usort( $lost, static fn( array $a, array $b ): int => array( $b['previous_clicks'] - $b['clicks'], $b['previous_clicks'] ) <=> array( $a['previous_clicks'] - $a['clicks'], $a['previous_clicks'] ) );
+
+		return array_slice( $lost, 0, self::ROWS );
 	}
 
 	/**
@@ -752,7 +903,8 @@ final class Simple_SEO_Search_Console {
 	}
 
 	/**
-	 * The data of a post for the default period: its totals and top queries.
+	 * The data of a post for the default period: its totals, its top queries and those close to
+	 * the top.
 	 *
 	 * @return array<string, mixed>|WP_Error
 	 */
@@ -776,6 +928,7 @@ final class Simple_SEO_Search_Console {
 			'window'  => array(),
 			'totals'  => self::totals( array() ),
 			'queries' => array(),
+			'near'    => array(),
 		);
 		if ( ! $by_date ) {
 			return $report;
@@ -803,16 +956,128 @@ final class Simple_SEO_Search_Console {
 		if ( is_wp_error( $page ) ) {
 			return $page;
 		}
-		$queries = self::query( $property, $base + array( 'dimensions' => array( 'query' ), 'rowLimit' => self::POST_ROWS ) );
+		// Many queries of the page: Google gives the most clicked first, those close to the top come of them too.
+		$queries = self::query( $property, $base + array( 'dimensions' => array( 'query' ), 'rowLimit' => self::POOL ) );
 		if ( is_wp_error( $queries ) ) {
 			return $queries;
 		}
 
 		$report['window']  = $window;
 		$report['totals']  = self::totals( $page );
-		$report['queries'] = $queries;
+		$report['queries'] = array_slice( $queries, 0, self::POST_ROWS );
+		$report['near']    = self::close_to_top( $queries, self::POST_ROWS );
 
 		return $report;
+	}
+
+	/*
+	 * URL Inspection: how Google indexes a page.
+	 */
+
+	/**
+	 * How Google indexes an address of the property, as inspection() reads it; Google's own texts
+	 * come in the language of the user. Kept for some hours, like the rest.
+	 *
+	 * @return array<string, mixed>|WP_Error
+	 */
+	public static function inspect( string $url ) {
+		$property = self::property();
+		if ( is_wp_error( $property ) ) {
+			return $property;
+		}
+
+		$request = array(
+			'inspectionUrl' => $url,
+			'siteUrl'       => $property,
+		);
+		// BCP 47 of the locale of the user: its language and region, no variant (de_DE_formal is de-DE).
+		if ( preg_match( '/^([a-z]{2,3})(?:_([A-Z]{2}))?/', get_user_locale(), $locale ) ) {
+			$request['languageCode'] = $locale[1] . ( isset( $locale[2] ) ? '-' . $locale[2] : '' );
+		}
+
+		return self::remember(
+			'inspect|' . wp_json_encode( $request ),
+			static function () use ( $request ) {
+				$data = self::api( 'POST', self::INSPECT, $request );
+
+				return is_wp_error( $data ) ? $data : self::inspection( $data );
+			}
+		);
+	}
+
+	/**
+	 * How Google indexes a published post.
+	 *
+	 * @return array<string, mixed>|WP_Error
+	 */
+	public static function inspect_post( WP_Post $post ) {
+		$url = self::post_url( $post );
+
+		return '' === $url
+			? new WP_Error( 'simple_seo_gsc_unpublished', __( 'Search Console has data of published pages only.', 'simple-seo' ) )
+			: self::inspect( $url );
+	}
+
+	/**
+	 * What an answer of URL Inspection says, in short: the verdict and Google's words for it, whether
+	 * the page lets itself be indexed and fetched, the last crawl, the canonicals, the sitemaps and
+	 * pages that lead to it, the rich results found with their problems, the link to the inspection.
+	 *
+	 * @param array<string, mixed> $data
+	 * @return array{verdict: string, coverage: string, indexing: string, robots: string, fetch: string, crawled: string, crawled_as: string, google_canonical: string, user_canonical: string, sitemaps: string[], referring: string[], rich: array<int, array{type: string, items: int, errors: string[], warnings: string[]}>, link: string}
+	 */
+	public static function inspection( array $data ): array {
+		$part   = static fn( $value ): array => is_array( $value ) ? $value : array();
+		$text   = static fn( $value ): string => is_string( $value ) ? $value : '';
+		$texts  = static fn( $value ): array => is_array( $value ) ? array_values( array_unique( array_filter( $value, static fn( $item ): bool => is_string( $item ) && '' !== $item ) ) ) : array();
+		$result = $part( $data['inspectionResult'] ?? null );
+		$index  = $part( $result['indexStatusResult'] ?? null );
+
+		$rich = array();
+		foreach ( $part( $part( $result['richResultsResult'] ?? null )['detectedItems'] ?? null ) as $group ) {
+			$group = $part( $group );
+			$type  = $text( $group['richResultType'] ?? null );
+			if ( '' === $type ) {
+				continue;
+			}
+			$items  = $part( $group['items'] ?? null );
+			$issues = array(
+				'ERROR'   => array(),
+				'WARNING' => array(),
+			);
+			foreach ( $items as $item ) {
+				foreach ( $part( $part( $item )['issues'] ?? null ) as $issue ) {
+					$issue    = $part( $issue );
+					$severity = $text( $issue['severity'] ?? null );
+					$message  = $text( $issue['issueMessage'] ?? null );
+					if ( isset( $issues[ $severity ] ) && '' !== $message ) {
+						$issues[ $severity ][] = $message;
+					}
+				}
+			}
+			$rich[] = array(
+				'type'     => $type,
+				'items'    => count( $items ),
+				'errors'   => array_values( array_unique( $issues['ERROR'] ) ),
+				'warnings' => array_values( array_unique( $issues['WARNING'] ) ),
+			);
+		}
+
+		return array(
+			'verdict'          => $text( $index['verdict'] ?? null ),
+			'coverage'         => $text( $index['coverageState'] ?? null ),
+			'indexing'         => $text( $index['indexingState'] ?? null ),
+			'robots'           => $text( $index['robotsTxtState'] ?? null ),
+			'fetch'            => $text( $index['pageFetchState'] ?? null ),
+			'crawled'          => $text( $index['lastCrawlTime'] ?? null ),
+			'crawled_as'       => $text( $index['crawledAs'] ?? null ),
+			'google_canonical' => $text( $index['googleCanonical'] ?? null ),
+			'user_canonical'   => $text( $index['userCanonical'] ?? null ),
+			'sitemaps'         => $texts( $index['sitemap'] ?? null ),
+			'referring'        => $texts( $index['referringUrls'] ?? null ),
+			'rich'             => $rich,
+			'link'             => $text( $result['inspectionResultLink'] ?? null ),
+		);
 	}
 
 	/*
@@ -869,30 +1134,171 @@ final class Simple_SEO_Search_Console {
 		);
 	}
 
-	/** The data of a post as the SEO box shows it, escaped. */
+	/**
+	 * The data of a post as the SEO box shows it, escaped: how Google indexes it, then its clicks
+	 * and queries. One error that stops both is said once.
+	 */
 	public static function render_post_report( WP_Post $post ): string {
-		$report = self::post_report( $post );
-		if ( is_wp_error( $report ) ) {
-			return sprintf( '<p class="simple-seo-gsc-error">%s</p>', esc_html( $report->get_error_message() ) );
-		}
-		if ( ! $report['window'] ) {
-			return sprintf( '<p class="description">%s</p>', esc_html__( 'Search Console has no data of the site yet.', 'simple-seo' ) );
+		$inspection = self::inspect_post( $post );
+		$report     = self::post_report( $post );
+		$error      = static fn( WP_Error $error ): string => sprintf( '<p class="simple-seo-gsc-error">%s</p>', esc_html( $error->get_error_message() ) );
+		if ( is_wp_error( $inspection ) && is_wp_error( $report ) && $inspection->get_error_message() === $report->get_error_message() ) {
+			return $error( $report );
 		}
 
-		$totals = $report['totals'];
-		$html   = sprintf(
+		$html = sprintf( '<h4>%s</h4>', esc_html__( 'Indexing', 'simple-seo' ) ) . self::render_inspection( $inspection );
+		if ( is_wp_error( $report ) ) {
+			return $html . $error( $report );
+		}
+		if ( ! $report['window'] ) {
+			return $html . sprintf( '<p class="description">%s</p>', esc_html__( 'Search Console has no data of the site yet.', 'simple-seo' ) );
+		}
+
+		$html .= sprintf(
 			'<p class="description">%s</p>',
 			/* translators: 1: first day, 2: last day. */
 			esc_html( sprintf( __( 'Google search, %1$s – %2$s:', 'simple-seo' ), self::date( $report['window']['start'] ), self::date( $report['window']['end'] ) ) )
 		);
-		$html  .= self::render_totals( $totals );
+		$html .= self::render_totals( $report['totals'] );
 
 		if ( ! $report['queries'] ) {
-			$html .= sprintf( '<p class="description">%s</p>', esc_html__( 'No queries of this page in these days: Google shows it to no one yet, or leaves out its rare queries.', 'simple-seo' ) );
-			return $html;
+			return $html . sprintf( '<p class="description">%s</p>', esc_html__( 'No queries of this page in these days: Google shows it to no one yet, or leaves out its rare queries.', 'simple-seo' ) );
+		}
+		$html .= self::render_table( $report['queries'], __( 'Query', 'simple-seo' ) );
+
+		if ( $report['near'] ) {
+			$html .= sprintf(
+				'<h4>%1$s</h4><p class="description">%2$s</p>',
+				esc_html__( 'Close to the top', 'simple-seo' ),
+				/* translators: 1: first position, 2: last position. */
+				esc_html( sprintf( __( 'Queries of this page at positions %1$s–%2$s, the most shown first: the easiest to bring to the first page of Google.', 'simple-seo' ), number_format_i18n( self::NEAR[0] ), number_format_i18n( self::NEAR[1] ) ) )
+			);
+			$html .= self::render_table( $report['near'], __( 'Query', 'simple-seo' ) );
 		}
 
-		return $html . self::render_table( $report['queries'], __( 'Query', 'simple-seo' ) );
+		return $html;
+	}
+
+	/**
+	 * How Google indexes a page, escaped: the verdict in a word with Google's own words, then what
+	 * is worth knowing — the last crawl, a page Google could not fetch or a rule that keeps it out,
+	 * the canonical Google took, the sitemaps and pages that lead to it, the rich results found —
+	 * and the way to the inspection in Search Console, where Google can be asked to crawl it again.
+	 *
+	 * @param array<string, mixed>|WP_Error $inspection inspection() or an error.
+	 */
+	public static function render_inspection( $inspection ): string {
+		if ( is_wp_error( $inspection ) ) {
+			return sprintf( '<p class="simple-seo-gsc-error">%s</p>', esc_html( $inspection->get_error_message() ) );
+		}
+
+		$verdicts = array(
+			'PASS'    => array( 'good', __( 'In the index of Google', 'simple-seo' ) ),
+			'PARTIAL' => array( 'warn', __( 'In the index of Google, with warnings', 'simple-seo' ) ),
+			'FAIL'    => array( 'bad', __( 'Not in the index of Google: an error keeps it out', 'simple-seo' ) ),
+			'NEUTRAL' => array( 'neutral', __( 'Not in the index of Google', 'simple-seo' ) ),
+		);
+		$verdict  = $verdicts[ $inspection['verdict'] ] ?? array( 'neutral', __( 'Google gave no verdict', 'simple-seo' ) );
+		$link     = static fn( string $url ): string => sprintf( '<a href="%1$s" target="_blank" rel="noopener">%2$s</a>', esc_url( $url ), esc_html( self::path( $url ) ) );
+		$facts    = array();
+
+		$time = '' !== $inspection['crawled'] ? strtotime( $inspection['crawled'] ) : false;
+		if ( false !== $time ) {
+			$when    = wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $time );
+			$crawled = array(
+				/* translators: %s: date and time. */
+				'MOBILE'  => __( 'Last crawled %s, as a smartphone.', 'simple-seo' ),
+				/* translators: %s: date and time. */
+				'DESKTOP' => __( 'Last crawled %s, as a computer.', 'simple-seo' ),
+			);
+			/* translators: %s: date and time. */
+			$facts['crawled'] = array( '', esc_html( sprintf( $crawled[ $inspection['crawled_as'] ] ?? __( 'Last crawled %s.', 'simple-seo' ), $when ) ) );
+		} else {
+			$facts['crawled'] = array( '', esc_html__( 'Google has not crawled it yet.', 'simple-seo' ) );
+		}
+
+		$fetch = array(
+			'SOFT_404'             => __( 'Google takes the page for one that is not there (soft 404): it has little or nothing of its own.', 'simple-seo' ),
+			'BLOCKED_ROBOTS_TXT'   => __( 'Google could not fetch the page: robots.txt keeps it out.', 'simple-seo' ),
+			'NOT_FOUND'            => __( 'Google could not fetch the page: it answered 404, not found.', 'simple-seo' ),
+			'ACCESS_DENIED'        => __( 'Google could not fetch the page: it asks to log in (401).', 'simple-seo' ),
+			'ACCESS_FORBIDDEN'     => __( 'Google could not fetch the page: access is forbidden (403).', 'simple-seo' ),
+			'BLOCKED_4XX'          => __( 'Google could not fetch the page: it answered with an error 4xx.', 'simple-seo' ),
+			'SERVER_ERROR'         => __( 'Google could not fetch the page: the server answered with an error 5xx.', 'simple-seo' ),
+			'REDIRECT_ERROR'       => __( 'Google could not fetch the page: its redirect leads nowhere or round in a loop.', 'simple-seo' ),
+			'INTERNAL_CRAWL_ERROR' => __( 'Google could not fetch the page: an error on the side of Google.', 'simple-seo' ),
+			'INVALID_URL'          => __( 'Google could not fetch the page: the address is not valid.', 'simple-seo' ),
+		);
+		if ( isset( $fetch[ $inspection['fetch'] ] ) ) {
+			$facts['fetch'] = array( 'bad', esc_html( $fetch[ $inspection['fetch'] ] ) );
+		}
+		if ( 'DISALLOWED' === $inspection['robots'] && 'BLOCKED_ROBOTS_TXT' !== $inspection['fetch'] ) {
+			$facts['robots'] = array( 'warn', esc_html__( 'robots.txt does not let Google crawl the page.', 'simple-seo' ) );
+		}
+		$blocked = array(
+			'BLOCKED_BY_META_TAG'    => __( 'The page asks not to be indexed: noindex in its robots meta tag.', 'simple-seo' ),
+			'BLOCKED_BY_HTTP_HEADER' => __( 'The page asks not to be indexed: noindex in its X-Robots-Tag header.', 'simple-seo' ),
+		);
+		if ( isset( $blocked[ $inspection['indexing'] ] ) ) {
+			$facts['indexing'] = array( 'warn', esc_html( $blocked[ $inspection['indexing'] ] ) );
+		}
+
+		$google = $inspection['google_canonical'];
+		$user   = $inspection['user_canonical'];
+		if ( '' !== $google && '' !== $user && $google !== $user ) {
+			/* translators: 1: the address Google chose, 2: the address the page gives. */
+			$facts['canonical'] = array( 'warn', sprintf( esc_html__( 'Google chose another canonical address, %1$s; the page gives %2$s.', 'simple-seo' ), $link( $google ), $link( $user ) ) );
+		} elseif ( '' !== $google && '' === $user ) {
+			/* translators: %s: the address Google chose. */
+			$facts['canonical'] = array( '', sprintf( esc_html__( 'The page gives no canonical address; Google chose %s.', 'simple-seo' ), $link( $google ) ) );
+		} elseif ( '' !== $google ) {
+			$facts['canonical'] = array( '', esc_html__( 'Google takes the canonical address the page gives.', 'simple-seo' ) );
+		}
+
+		if ( $inspection['sitemaps'] ) {
+			/* translators: %s: list of sitemaps. */
+			$facts['sitemaps'] = array( '', sprintf( esc_html__( 'Sitemaps that list it: %s.', 'simple-seo' ), implode( ', ', array_map( $link, $inspection['sitemaps'] ) ) ) );
+		}
+		if ( $inspection['referring'] ) {
+			$more  = count( $inspection['referring'] ) - 3;
+			$pages = implode( ', ', array_map( $link, array_slice( $inspection['referring'], 0, 3 ) ) );
+			/* translators: %s: number of pages. */
+			$pages .= $more > 0 ? ' ' . esc_html( sprintf( __( 'and %s more', 'simple-seo' ), number_format_i18n( $more ) ) ) : '';
+			/* translators: %s: list of pages. */
+			$facts['referring'] = array( '', sprintf( esc_html__( 'Pages Google found that lead to it: %s.', 'simple-seo' ), $pages ) );
+		}
+
+		foreach ( $inspection['rich'] as $index => $rich ) {
+			/* translators: 1: type of rich result, 2: number of items. */
+			$text = sprintf( __( 'Rich result %1$s, items: %2$s.', 'simple-seo' ), $rich['type'], number_format_i18n( $rich['items'] ) );
+			/* translators: %s: problems found. */
+			$text .= $rich['errors'] ? ' ' . sprintf( __( 'Errors: %s.', 'simple-seo' ), implode( '; ', $rich['errors'] ) ) : '';
+			/* translators: %s: problems found. */
+			$text .= $rich['warnings'] ? ' ' . sprintf( __( 'Warnings: %s.', 'simple-seo' ), implode( '; ', $rich['warnings'] ) ) : '';
+
+			$facts[ 'rich' . $index ] = array( $rich['errors'] ? 'bad' : ( $rich['warnings'] ? 'warn' : '' ), esc_html( $text ) );
+		}
+
+		$html = sprintf(
+			'<div class="simple-seo-gsc-index is-%1$s"><p class="simple-seo-gsc-verdict"><strong>%2$s</strong>%3$s</p><ul class="simple-seo-gsc-facts">',
+			esc_attr( $verdict[0] ),
+			esc_html( $verdict[1] ),
+			'' !== $inspection['coverage'] ? ' — ' . esc_html( $inspection['coverage'] ) : ''
+		);
+		foreach ( $facts as $fact ) {
+			$html .= sprintf( '<li%1$s>%2$s</li>', '' !== $fact[0] ? ' class="is-' . esc_attr( $fact[0] ) . '"' : '', $fact[1] );
+		}
+		$html .= '</ul>';
+		if ( '' !== $inspection['link'] ) {
+			$html .= sprintf(
+				'<p><a href="%1$s" target="_blank" rel="noopener">%2$s</a> <span class="description">%3$s</span></p>',
+				esc_url( $inspection['link'] ),
+				esc_html__( 'Open the inspection in Search Console', 'simple-seo' ),
+				esc_html__( 'There Google can be asked to crawl the page again.', 'simple-seo' )
+			);
+		}
+
+		return $html . '</div>';
 	}
 
 	/**
@@ -958,18 +1364,24 @@ final class Simple_SEO_Search_Console {
 	}
 
 	/**
-	 * A table of rows: what the first column holds (a query, or a page linked), then clicks,
-	 * impressions, CTR and position; the language of each page with wp-loc.
+	 * A table of rows: what the first column holds (a query, or a page linked), with a second
+	 * column of the page linked for rows of a query and a page, then clicks, impressions, CTR and
+	 * position; the language of each page with wp-loc.
 	 *
 	 * @param array<int, array{keys: string[], clicks: int, impressions: int, position: float}> $rows
+	 * @param string $second The heading of the column of pages for rows of a query and a page.
 	 */
-	public static function render_table( array $rows, string $heading, bool $pages = false ): string {
-		$languages = $pages ? Simple_SEO_WP_Loc::languages() : array();
+	public static function render_table( array $rows, string $heading, bool $pages = false, string $second = '' ): string {
+		$languages = $pages || '' !== $second ? Simple_SEO_WP_Loc::languages() : array();
+		$link      = static fn( string $url ): string => sprintf( '<a href="%1$s" target="_blank" rel="noopener">%2$s</a>', esc_url( $url ), esc_html( self::path( $url ) ) );
 
 		$columns = array( __( 'Clicks', 'simple-seo' ), __( 'Impressions', 'simple-seo' ), __( 'CTR', 'simple-seo' ), __( 'Position', 'simple-seo' ) );
 
 		$html  = '<table class="widefat striped simple-seo-gsc-table"><thead><tr>';
 		$html .= sprintf( '<th scope="col">%s</th>', esc_html( $heading ) );
+		if ( '' !== $second ) {
+			$html .= sprintf( '<th scope="col">%s</th>', esc_html( $second ) );
+		}
 		if ( $languages ) {
 			$html .= sprintf( '<th scope="col" class="simple-seo-gsc-language">%s</th>', esc_html__( 'Language', 'simple-seo' ) );
 		}
@@ -979,19 +1391,72 @@ final class Simple_SEO_Search_Console {
 		$html .= '</tr></thead><tbody>';
 
 		foreach ( $rows as $row ) {
-			$key   = (string) ( $row['keys'][0] ?? '' );
-			$first = $pages
-				? sprintf( '<a href="%1$s" target="_blank" rel="noopener">%2$s</a>', esc_url( $key ), esc_html( self::path( $key ) ) )
-				: esc_html( $key );
-			$ctr   = $row['impressions'] > 0 ? $row['clicks'] / $row['impressions'] : 0.0;
+			$key  = (string) ( $row['keys'][0] ?? '' );
+			$page = $pages ? $key : (string) ( $row['keys'][1] ?? '' );
+			$ctr  = $row['impressions'] > 0 ? $row['clicks'] / $row['impressions'] : 0.0;
 
-			$html .= '<tr><td>' . $first . '</td>';
+			$html .= '<tr><td>' . ( $pages ? $link( $key ) : esc_html( $key ) ) . '</td>';
+			if ( '' !== $second ) {
+				$html .= '<td class="simple-seo-gsc-key">' . $link( $page ) . '</td>';
+			}
 			if ( $languages ) {
-				$html .= '<td class="simple-seo-gsc-language">' . esc_html( self::language_of( $key ) ) . '</td>';
+				$html .= '<td class="simple-seo-gsc-language">' . esc_html( self::language_of( $page ) ) . '</td>';
 			}
 			// On a phone a row is a block: the query or page, then the numbers, each named.
 			foreach ( array( number_format_i18n( $row['clicks'] ), number_format_i18n( $row['impressions'] ), self::percent( $ctr ), number_format_i18n( $row['position'], 1 ) ) as $index => $value ) {
 				$html .= sprintf( '<td class="num" data-label="%1$s">%2$s</td>', esc_attr( $columns[ $index ] ), esc_html( $value ) );
+			}
+			$html .= '</tr>';
+		}
+
+		return $html . '</tbody></table>';
+	}
+
+	/**
+	 * The pages that lost clicks: each linked, with its clicks now and before, how many it lost,
+	 * and its position now with how it moved; a page Google shows no more says so.
+	 *
+	 * @param array<int, array{url: string, clicks: int, previous_clicks: int, impressions: int, position: float, previous_position: float}> $rows
+	 */
+	public static function render_losing( array $rows ): string {
+		$languages = Simple_SEO_WP_Loc::languages();
+		$columns   = array( __( 'Clicks', 'simple-seo' ), __( 'Before', 'simple-seo' ), __( 'Lost', 'simple-seo' ), __( 'Position', 'simple-seo' ) );
+
+		$html = sprintf( '<table class="widefat striped simple-seo-gsc-table simple-seo-gsc-losing"><thead><tr><th scope="col">%s</th>', esc_html__( 'Page', 'simple-seo' ) );
+		if ( $languages ) {
+			$html .= sprintf( '<th scope="col" class="simple-seo-gsc-language">%s</th>', esc_html__( 'Language', 'simple-seo' ) );
+		}
+		foreach ( $columns as $column ) {
+			$html .= sprintf( '<th scope="col" class="num">%s</th>', esc_html( $column ) );
+		}
+		$html .= '</tr></thead><tbody>';
+
+		foreach ( $rows as $row ) {
+			$lost  = $row['previous_clicks'] - $row['clicks'];
+			$share = (int) round( $lost / $row['previous_clicks'] * 100 );
+			$moved = $row['impressions'] > 0
+				? self::change( 'position', $row, array( 'impressions' => 1, 'position' => $row['previous_position'] ) )
+				: null;
+
+			$html .= sprintf(
+				'<tr><td><a href="%1$s" target="_blank" rel="noopener">%2$s</a>%3$s</td>',
+				esc_url( $row['url'] ),
+				esc_html( self::path( $row['url'] ) ),
+				$row['impressions'] > 0 ? '' : sprintf( ' <span class="simple-seo-gsc-gone">%s</span>', esc_html__( 'Google shows it no more', 'simple-seo' ) )
+			);
+			if ( $languages ) {
+				$html .= '<td class="simple-seo-gsc-language">' . esc_html( self::language_of( $row['url'] ) ) . '</td>';
+			}
+			$cells = array(
+				esc_html( number_format_i18n( $row['clicks'] ) ),
+				esc_html( number_format_i18n( $row['previous_clicks'] ) ),
+				sprintf( '<span class="simple-seo-gsc-change is-bad">%s</span>', esc_html( '−' . number_format_i18n( $lost ) . ' (−' . number_format_i18n( $share ) . '%)' ) ),
+				$row['impressions'] > 0
+					? esc_html( number_format_i18n( $row['position'], 1 ) ) . ( $moved ? sprintf( ' <span class="simple-seo-gsc-change is-%1$s">%2$s</span>', esc_attr( $moved['rating'] ), esc_html( $moved['text'] ) ) : '' )
+					: '—',
+			);
+			foreach ( $cells as $index => $cell ) {
+				$html .= sprintf( '<td class="num" data-label="%1$s">%2$s</td>', esc_attr( $columns[ $index ] ), $cell );
 			}
 			$html .= '</tr>';
 		}

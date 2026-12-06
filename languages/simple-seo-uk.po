@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Simple SEO 0.58.0\n"
+"Project-Id-Version: Simple SEO 0.59.0\n"
 "Report-Msgid-Bugs-To: https://github.com/vitaliikaplia/simple-seo/issues\n"
 "PO-Revision-Date: 2026-11-14 00:00+0000\n"
 "Last-Translator: Vitalii Kaplia\n"
@@ -123,8 +123,8 @@ msgstr "Дані Google Search Console"
 #. translators: %d: the default number of days.
 #: includes/class-simple-seo-abilities.php:190
 #, php-format
-msgid "Google Search Console data. Without an ID, of the whole site for the last 7, 28 or 90 days that have data: clicks, impressions, CTR and average position, beside those of the period before, and the top queries and pages. With the ID of a published post, its own for %d days with its top queries. Search Console must be connected on its tab of the settings. Read-only; the answers of Google are kept for six hours."
-msgstr "Дані Google Search Console. Без ID — усього сайту за останні 7, 28 чи 90 днів, що мають дані: кліки, покази, CTR і середня позиція поруч із попереднім періодом, найчастіші запити й сторінки. З ID опублікованого запису — його власні за %d днів із найчастішими запитами. Search Console має бути підключено на його вкладці налаштувань. Тільки читання; відповіді Google зберігаються шість годин."
+msgid "Google Search Console data. Without an ID, of the whole site for the last 7, 28 or 90 days that have data: clicks, impressions, CTR and average position, beside those of the period before; the top queries and pages; the queries close to the top (a query and a page at positions 8–20, the most shown first: near) and the pages that lost clicks since the period before (losing). With the ID of a published post, its own for %d days with its top queries and those close to the top, and how Google indexes it (index, from URL Inspection: verdict and coverage, the last crawl, a problem of fetching, noindex or robots.txt, the canonical Google chose and the one of the page, sitemaps, pages that lead to it, rich results with their problems, the link to the inspection; or error). Search Console must be connected on its tab of the settings. Read-only; the answers of Google are kept for six hours."
+msgstr "Дані Google Search Console. Без ID — усього сайту за останні 7, 28 чи 90 днів, що мають дані: кліки, покази, CTR і середня позиція поруч із попереднім періодом; найчастіші запити й сторінки; запити майже в топі (запит і сторінка на позиціях 8–20, спершу ті, що показуються найчастіше: near) і сторінки, що втратили кліки порівняно з попереднім періодом (losing). З ID опублікованого запису — його власні дані за %d днів із найчастішими запитами й запитами майже в топі, а також те, як Google його індексує (index, з URL Inspection: висновок і стан покриття, останнє сканування, проблема із завантаженням, noindex чи robots.txt, канонічна адреса, яку обрав Google, і та, яку вказує сторінка, карти сайту, сторінки з посиланнями на неї, розширені результати з їхніми проблемами, посилання на перевірку; або error). Search Console має бути підключено на його вкладці налаштувань. Тільки читання; відповіді Google зберігаються шість годин."
 
 #: includes/class-simple-seo-abilities.php:196
 msgid "ID of a published post; without it, the whole site."
@@ -178,23 +178,23 @@ msgstr "Для %1$s SEO-полів немає. Є: %2$s."
 msgid "Search Console is not connected: paste the key of a service account on the Search Console tab of the settings."
 msgstr "Search Console не підключено: вставте ключ сервісного акаунта на вкладці Search Console у налаштуваннях."
 
-#: includes/class-simple-seo-abilities.php:472
+#: includes/class-simple-seo-abilities.php:482
 #: includes/class-simple-seo-cli-indexnow.php:121
 msgid "Nothing is sent:"
 msgstr "Нічого не надсилається:"
 
-#: includes/class-simple-seo-abilities.php:477
+#: includes/class-simple-seo-abilities.php:487
 #: includes/class-simple-seo-cli-indexnow.php:93
 msgid "Nothing to send."
 msgstr "Нічого надсилати."
 
-#: includes/class-simple-seo-abilities.php:563
+#: includes/class-simple-seo-abilities.php:573
 #: includes/class-simple-seo-cli-fields.php:113
 #: includes/class-simple-seo-fields.php:404
 msgid "There is no such term with SEO fields."
 msgstr "Такого терміна із SEO-полями немає."
 
-#: includes/class-simple-seo-abilities.php:563
+#: includes/class-simple-seo-abilities.php:573
 #: includes/class-simple-seo-cli-fields.php:113
 #: includes/class-simple-seo-cli.php:124
 #: includes/class-simple-seo-fields.php:404
@@ -285,7 +285,7 @@ msgstr "Налаштування"
 #: includes/class-simple-seo-monitor.php:438
 #: includes/class-simple-seo-redirects.php:780
 #: includes/class-simple-seo-redirects.php:810
-#: includes/class-simple-seo-search-console.php:1052
+#: includes/class-simple-seo-search-console.php:1517
 msgid "Sorry, you are not allowed to access this page."
 msgstr "На жаль, у вас немає доступу до цієї сторінки."
 
@@ -1077,10 +1077,10 @@ msgstr "Інше"
 
 #: includes/class-simple-seo-editor.php:92
 #: includes/class-simple-seo-keywords.php:857
-#: includes/class-simple-seo-search-console.php:81
-#: includes/class-simple-seo-search-console.php:96
-#: includes/class-simple-seo-search-console.php:97
-#: includes/views/search-console.php:20
+#: includes/class-simple-seo-search-console.php:94
+#: includes/class-simple-seo-search-console.php:109
+#: includes/class-simple-seo-search-console.php:110
+#: includes/views/search-console.php:21
 #: includes/views/tab-keywords.php:25
 msgid "Search Console"
 msgstr "Search Console"
@@ -1277,21 +1277,21 @@ msgid "The page has expired. Open it again and repeat."
 msgstr "Сторінка застаріла. Відкрийте її знову й повторіть."
 
 #: includes/class-simple-seo-github-updater.php:103
-msgid "Version 0.58.0: redirects of its own, switched on in the settings — from an address that leads nowhere to where it moved, or everything under a path, with 301, 302, 307, 308, 410 or 451 — made on a page of the SEO menu or from the list of 404s in a click, and left by a published post, page or term whose address changes; greyed out while the theme has redirects of its own. Version 0.57.1: on a site with a static front page and no posts page, the breadcrumbs of a category no longer put a post before it. Version 0.57.0: the variables in the fields shown as chips with what they become on the page. Version 0.56.0: the desktop and mobile switch of the preview as a pill of icons. Version 0.55.0: the fields of the SEO block in one width and one spacing. Version 0.54.0: the sections of the SEO block as one accordion, one open at a time. Version 0.53.0: the SEO block of a post in sections that fold. Version 0.52.0: the searches of the keyword research to download as a CSV table or a TXT list. Version 0.51.0: volumes, competition and cost per click of the searches from the Keyword Planner of Google Ads, free. Version 0.50.0: volumes, difficulty, cost per click and Google Trends of the searches from DataForSEO. Version 0.49.0: keyword research — the searches around a phrase from Google’s suggestions and Search Console, its questions and topics, and the structure of an article by the AI. Version 0.48.0: the groups of the settings fold, the menu scrolls with the page, and the AI tab opens at once. Version 0.47.0: the settings in groups in a menu on the left, sub-tabs on top, on a white panel. Version 0.46.0: fewer queries to the database on the site and in the admin. Version 0.45.0: Markdown versions of pages for AI assistants and agents (llmstxt.org), switched on in the llms.txt tab, each kind of page with its parts; pages and llms.txt link to them. Version 0.44.0: the WooCommerce shop takes the SEO fields and title of its page; the trails of products go through the shop and their categories; the cart, the checkout and the account and hidden products are out of search and the sitemaps. Version 0.43.0: WooCommerce products in the Schema graph (WooCommerce’s own product data tied to the page, the seller and the brand) and in Open Graph; the return policy of the shop. Version 0.42.0: AI writes the alt texts of images from what it sees in them: a button in the media library, the empty ones in bulk editing, and each new image in the background. Version 0.41.0: the SEO block writes the SEO title, the meta description and the focus keyphrase with AI, through the provider connected in Settings → Connectors; the variables of the template stay. Version 0.40.0: the SEO block suggests internal links: the other pages of this site that the text mentions by their keyphrase or title, without a link to them yet. Version 0.39.0: the audit lists the pages no other page links to. Version 0.38.0: the audit checks the links on the pages too, on this site and elsewhere: the broken ones, the links of this site that redirect, and a check a day later of those that did not answer. Version 0.37.0: an audit of the pages of the sitemap as a visitor sees them: titles and descriptions missing or the same, H1 headings, images without alt text, canonical addresses, noindex and pages that do not open, in the background on a page of the SEO menu. Version 0.36.0: a monitor of pages not found: the addresses that answer 404, how many times and where the visitors came from, without IP addresses, on a page of the SEO menu, and a draft redirect of the WP Base theme from one in a click. Version 0.35.0: tools for AI agents through Simple MCP: the SEO fields of posts and terms, the pages without a title or description of their own, the analysis, Search Console, the settings and IndexNow. Version 0.34.0: WP-CLI commands (wp simple-seo) for the SEO fields of posts and terms, the analysis, the imports and IndexNow, and the SEO fields of every post type and taxonomy in the REST API. Version 0.33.0: IndexNow: a page published, changed, moved or taken down is sent to Bing a minute later, so search engines visit it sooner; and Yandex is no longer supported. Version 0.32.0: Google Search Console in the admin: the clicks, impressions, CTR and position of the site with its top queries and pages on a page of the SEO menu, and those of each post in its SEO box, read with the key of a service account of Google. Version 0.31.0: the Integrations tab: codes of webmaster tools on the home page, taken from Yoast SEO, Rank Math and All in One SEO, and the tags of Google Analytics, Google Tag Manager, Meta Pixel and TikTok Pixel, loaded on the visitor's first move and waiting for consent when asked. Version 0.30.0: the description made from the text of a post and the length checks of the content analysis go by the width search results give, not by a number of characters. Version 0.29.0: alt texts and titles of images from their names, on upload and in bulk editing for the images already uploaded. Version 0.28.0: Local SEO: the type of the organization, its address, phone, opening hours and place on the map in the Schema graph, taken from Rank Math, Yoast SEO, All in One SEO or the theme. Version 0.27.0: JSON-LD of its own for a post or a term, added to its graph. Version 0.26.0: the type of page and of article of each post and post type, and FAQ pages from the questions and answers of theme blocks, accordions or the new block Questions and answers. Version 0.25.0: Schema structured data, one JSON-LD graph of the site, whom it represents, the page, the article and the breadcrumb trail, in the mode Auto silent where the theme prints its own. Version 0.24.0: bulk editing of SEO titles and descriptions in a table, for whoever edits the SEO fields. Version 0.23.0: readability of the text with a score of its own, and a column with the SEO and readability scores in the lists of posts. Version 0.22.0: the import takes the keyphrases of Yoast SEO, Rank Math and All in One SEO too. Version 0.21.0: content analysis in the SEO block of posts: a focus keyphrase and more, checks of the page for them and a score. Version 0.20.0: groundwork for the content analysis: Simple SEO reads the text of a page from any editor, ACF and Builder blocks included. Version 0.19.0: a search result preview above the SEO fields of posts and terms, on a computer and on a phone, redone as you type. Version 0.18.0: the Import tab takes over the settings and the SEO fields of All in One SEO too, and removes what AIOSEO left in the database. Version 0.17.0: the Import tab takes over the settings and the SEO fields of Rank Math too, and removes what Rank Math left in the database. Version 0.16.0: the Import tab also removes what Yoast SEO left in the database once its data is imported, part by part, after a backup is confirmed. Version 0.15.0: the Import tab takes over the settings of Yoast SEO and the SEO fields of posts and terms, leaving Simple SEO's own values as they are. Version 0.14.0: the Yoast SEO post meta themes read and write (_yoast_wpseo_title, _yoast_wpseo_metadesc and the like) is Simple SEO's own fields. Version 0.13.0: the Yoast SEO filters themes hook into (title, description, Open Graph, robots, breadcrumbs, sitemaps) change Simple SEO's output. Version 0.12.0: themes made for Yoast SEO keep working without it: wpseo_replace_vars(), yoast_breadcrumb() and WPSEO_Primary_Term are answered by Simple SEO. Version 0.11.0: llms.txt for AI assistants, built from the pages search engines may show, one for each language under wp-loc. Version 0.10.0: the Clean-up tab removes the WordPress version, shortlink, discovery links, emoji script and feed links from pages, each by its own switch. Version 0.9.0: robots.txt and .htaccess edited on the Files tab, with a history of versions; a .htaccess that takes the site down is put back at once. Version 0.8.0: breadcrumbs for themes (PHP, Twig, shortcode) with their own tab, and the primary category of a post. Version 0.7.0: XML sitemap at the addresses Yoast SEO used, a sitemap for each language under wp-loc. Version 0.6.0: settings for the home page, the 404 page and password-protected content. Version 0.5.0: Open Graph and X card. Version 0.4.0: canonical address, noindex and nofollow. Version 0.3.0: page title and meta description from fields and templates. While another SEO plugin is active, nothing is printed."
-msgstr "Версія 0.58.0: власні редиректи, що вмикаються в налаштуваннях, — з адреси, що веде в нікуди, туди, куди сторінка переїхала, або все під шляхом, з кодом 301, 302, 307, 308, 410 чи 451, — їх роблять на сторінці меню SEO або в один клік зі списку 404, а ще їх залишає опублікований запис, сторінка чи термін, чия адреса змінилася; неактивні, поки тема має власні редиректи. Версія 0.57.1: на сайті зі статичною головною без сторінки записів хлібні крихти рубрики більше не ставлять перед нею запис. Версія 0.57.0: змінні в полях — плашки з тим, що вони дадуть на сторінці. Версія 0.56.0: перемикач комп'ютера й телефона в сніпеті — пігулка з іконками. Версія 0.55.0: поля SEO-блоку однакової ширини й з однаковими відступами. Версія 0.54.0: розділи SEO-блоку — один акордеон, відкритий лише один розділ. Версія 0.53.0: SEO-блок запису згорнуто в розділи. Версія 0.52.0: запити з пошуку ключових слів можна завантажити таблицею CSV або списком TXT. Версія 0.51.0: обсяги, конкуренція й ціна кліку запитів із Keyword Planner у Google Ads, безкоштовно. Версія 0.50.0: обсяги, складність, ціна кліку й Google Trends запитів із DataForSEO. Версія 0.49.0: пошук ключових слів — запити навколо фрази з підказок Google і Search Console, питання й теми, а також структура статті через AI. Версія 0.48.0: групи налаштувань згортаються, меню гортається разом зі сторінкою, а вкладка AI відкривається одразу. Версія 0.47.0: налаштування в групах у меню ліворуч, підвкладки згори, на білому тлі. Версія 0.46.0: менше запитів до бази на сайті й в адмінці. Версія 0.45.0: Markdown-версії сторінок для ШІ-асистентів і агентів (llmstxt.org), вмикаються на вкладці llms.txt, для кожного типу сторінок — зі своїми частинами; сторінки й llms.txt посилаються на них. Версія 0.44.0: магазин WooCommerce бере SEO-поля й назву своєї сторінки; хлібні крихти товарів ідуть через магазин і категорії; кошик, оформлення, акаунт і приховані товари — поза пошуком і картами сайту. Версія 0.43.0: товари WooCommerce у графі Schema (власні дані товару WooCommerce, пов'язані зі сторінкою, продавцем і брендом) і в Open Graph; політика повернень магазину. Версія 0.42.0: AI пише alt-тексти зображень за тим, що бачить на них: кнопка в медіатеці, порожні — в масовому редагуванні, а кожне нове зображення — у фоні. Версія 0.41.0: SEO-блок пише SEO-заголовок, мета-опис і основну ключову фразу за допомогою AI — через провайдера, підключеного в Налаштування → Підключення; змінні шаблону лишаються. Версія 0.40.0: SEO-блок підказує внутрішні посилання — інші сторінки цього сайту, які текст згадує їхньою ключовою фразою чи назвою, але ще не посилається на них. Версія 0.39.0: аудит показує сторінки, на які не посилається жодна інша. Версія 0.38.0: аудит перевіряє й посилання на сторінках — на цей сайт та інші: биті, посилання цього сайту з переспрямуванням, а ті, що не відповіли, — знову через день. Версія 0.37.0: аудит сторінок карти сайту такими, як їх бачить відвідувач: заголовки й описи, яких немає або які повторюються, заголовки H1, зображення без alt-тексту, канонічні адреси, noindex і сторінки, що не відкриваються, — у фоні, на сторінці меню SEO. Версія 0.36.0: монітор ненайдених сторінок: адреси, що відповідають 404, скільки разів і звідки прийшли відвідувачі, без IP-адрес, на сторінці меню SEO, і чернетка редиректу теми WP Base з однієї в один клік. Версія 0.35.0: інструменти для AI-агентів через Simple MCP: SEO-поля записів і термінів, сторінки без власного заголовка чи опису, аналіз, Search Console, налаштування та IndexNow. Версія 0.34.0: команди WP-CLI (wp simple-seo) для SEO-полів записів і термінів, аналізу, імпорту та IndexNow, а SEO-поля кожного типу записів і таксономії — в REST API. Версія 0.33.0: IndexNow — опубліковану, змінену, перенесену чи зняту сторінку за хвилину надсилаємо до Bing, щоб пошуковики прийшли на неї раніше; Яндекс більше не підтримується. Версія 0.32.0: Google Search Console в адмінці — кліки, покази, CTR і позиція сайту з найчастішими запитами й найпопулярнішими сторінками на сторінці меню SEO, а також дані кожного запису в його SEO-блоці; читаються ключем сервісного акаунта Google. Версія 0.31.0: вкладка «Інтеграції» — коди вебмайстрів на головній з перенесенням із Yoast SEO, Rank Math і All in One SEO та теги Google Analytics, Google Tag Manager, Meta Pixel і TikTok Pixel, що вантажаться на перший рух відвідувача й за потреби чекають згоди. Версія 0.30.0: опис, зроблений із тексту запису, і перевірки довжини в аналізі контенту враховують ширину, яку дає пошукова видача, а не кількість символів. Версія 0.29.0: alt-тексти й заголовки зображень з їхніх назв — під час завантаження й у масовому редагуванні для вже завантажених. Версія 0.28.0: локальне SEO — тип організації, її адреса, телефон, години роботи й місце на карті в графі Schema, з перенесенням із Rank Math, Yoast SEO, All in One SEO чи теми. Версія 0.27.0: власна JSON-LD розмітка запису чи терміна, що додається до його графа. Версія 0.26.0: тип сторінки й статті кожного запису й типу записів, сторінки FAQ із питань і відповідей блоків теми, акордеонів або нового блоку «Питання й відповіді». Версія 0.25.0: структуровані дані Schema — один граф JSON-LD: сайт, кого він представляє, сторінка, стаття й хлібні крихти; у режимі «Авто» мовчить там, де тема друкує свій. Версія 0.24.0: масове редагування SEO-заголовків і описів у таблиці — для всіх, хто редагує SEO-поля. Версія 0.23.0: читабельність тексту з власною оцінкою та колонка з SEO-оцінкою й оцінкою читабельності в списках записів. Версія 0.22.0: імпорт переносить також ключові фрази з Yoast SEO, Rank Math і All in One SEO. Версія 0.21.0: аналіз контенту в SEO-блоці записів — основна й додаткові ключові фрази, перевірки сторінки на них і оцінка. Версія 0.20.0: основа для аналізу контенту — Simple SEO читає текст сторінки з будь-якого редактора, разом із блоками ACF і Builder. Версія 0.19.0: над SEO-полями записів і термінів — вигляд сторінки в пошуковій видачі, на комп'ютері й на телефоні, що оновлюється під час набору. Версія 0.18.0: вкладка «Імпорт» переносить налаштування й SEO-поля також з All in One SEO і прибирає з бази те, що лишилося від AIOSEO. Версія 0.17.0: вкладка «Імпорт» переносить налаштування й SEO-поля також із Rank Math і прибирає з бази те, що лишилося від Rank Math. Версія 0.16.0: вкладка «Імпорт» також прибирає з бази те, що лишив Yoast SEO, після імпорту його даних — частинами й після підтвердження резервної копії. Версія 0.15.0: вкладка «Імпорт» переносить налаштування Yoast SEO і SEO-поля записів і термінів, лишаючи власні значення Simple SEO як є. Версія 0.14.0: мета записів Yoast SEO, яку теми читають і пишуть (_yoast_wpseo_title, _yoast_wpseo_metadesc тощо), — це власні поля Simple SEO. Версія 0.13.0: фільтри Yoast SEO, якими користуються теми (заголовок, опис, Open Graph, robots, хлібні крихти, карти сайту), змінюють вивід Simple SEO. Версія 0.12.0: теми, зроблені під Yoast SEO, працюють і без нього: wpseo_replace_vars(), yoast_breadcrumb() і WPSEO_Primary_Term обслуговує Simple SEO. Версія 0.11.0: llms.txt для ШІ-асистентів зі сторінок, які можуть показувати пошуковики, окремий для кожної мови з wp-loc. Версія 0.10.0: вкладка «Чистка коду» прибирає зі сторінок версію WordPress, коротке посилання, службові посилання, скрипт емодзі й посилання на стрічки — кожне окремим перемикачем. Версія 0.9.0: robots.txt і .htaccess редагуються на вкладці «Файли», з історією версій; .htaccess, що кладе сайт, одразу повертається назад. Версія 0.8.0: хлібні крихти для тем (PHP, Twig, шорткод) з власною вкладкою та основна рубрика запису. Версія 0.7.0: XML-карта сайту за адресами, якими користувався Yoast SEO, окрема для кожної мови з wp-loc. Версія 0.6.0: налаштування головної, сторінки 404 і вмісту, захищеного паролем. Версія 0.5.0: Open Graph і картка X. Версія 0.4.0: канонічна адреса, noindex і nofollow. Версія 0.3.0: заголовок сторінки й мета-опис із полів і шаблонів. Поки активний інший SEO-плагін, нічого не виводиться."
+msgid "Version 0.59.0: more of Search Console — the SEO box of a post shows how Google indexes it (in the index or not and why, the last crawl, the canonical Google chose, sitemaps, rich results, a link to the inspection), and the Search Console page lists the queries close to the top (positions 8–20) and the pages losing clicks. Version 0.58.0: redirects of its own, switched on in the settings — from an address that leads nowhere to where it moved, or everything under a path, with 301, 302, 307, 308, 410 or 451 — made on a page of the SEO menu or from the list of 404s in a click, and left by a published post, page or term whose address changes; greyed out while the theme has redirects of its own. Version 0.57.1: on a site with a static front page and no posts page, the breadcrumbs of a category no longer put a post before it. Version 0.57.0: the variables in the fields shown as chips with what they become on the page. Version 0.56.0: the desktop and mobile switch of the preview as a pill of icons. Version 0.55.0: the fields of the SEO block in one width and one spacing. Version 0.54.0: the sections of the SEO block as one accordion, one open at a time. Version 0.53.0: the SEO block of a post in sections that fold. Version 0.52.0: the searches of the keyword research to download as a CSV table or a TXT list. Version 0.51.0: volumes, competition and cost per click of the searches from the Keyword Planner of Google Ads, free. Version 0.50.0: volumes, difficulty, cost per click and Google Trends of the searches from DataForSEO. Version 0.49.0: keyword research — the searches around a phrase from Google’s suggestions and Search Console, its questions and topics, and the structure of an article by the AI. Version 0.48.0: the groups of the settings fold, the menu scrolls with the page, and the AI tab opens at once. Version 0.47.0: the settings in groups in a menu on the left, sub-tabs on top, on a white panel. Version 0.46.0: fewer queries to the database on the site and in the admin. Version 0.45.0: Markdown versions of pages for AI assistants and agents (llmstxt.org), switched on in the llms.txt tab, each kind of page with its parts; pages and llms.txt link to them. Version 0.44.0: the WooCommerce shop takes the SEO fields and title of its page; the trails of products go through the shop and their categories; the cart, the checkout and the account and hidden products are out of search and the sitemaps. Version 0.43.0: WooCommerce products in the Schema graph (WooCommerce’s own product data tied to the page, the seller and the brand) and in Open Graph; the return policy of the shop. Version 0.42.0: AI writes the alt texts of images from what it sees in them: a button in the media library, the empty ones in bulk editing, and each new image in the background. Version 0.41.0: the SEO block writes the SEO title, the meta description and the focus keyphrase with AI, through the provider connected in Settings → Connectors; the variables of the template stay. Version 0.40.0: the SEO block suggests internal links: the other pages of this site that the text mentions by their keyphrase or title, without a link to them yet. Version 0.39.0: the audit lists the pages no other page links to. Version 0.38.0: the audit checks the links on the pages too, on this site and elsewhere: the broken ones, the links of this site that redirect, and a check a day later of those that did not answer. Version 0.37.0: an audit of the pages of the sitemap as a visitor sees them: titles and descriptions missing or the same, H1 headings, images without alt text, canonical addresses, noindex and pages that do not open, in the background on a page of the SEO menu. Version 0.36.0: a monitor of pages not found: the addresses that answer 404, how many times and where the visitors came from, without IP addresses, on a page of the SEO menu, and a draft redirect of the WP Base theme from one in a click. Version 0.35.0: tools for AI agents through Simple MCP: the SEO fields of posts and terms, the pages without a title or description of their own, the analysis, Search Console, the settings and IndexNow. Version 0.34.0: WP-CLI commands (wp simple-seo) for the SEO fields of posts and terms, the analysis, the imports and IndexNow, and the SEO fields of every post type and taxonomy in the REST API. Version 0.33.0: IndexNow: a page published, changed, moved or taken down is sent to Bing a minute later, so search engines visit it sooner; and Yandex is no longer supported. Version 0.32.0: Google Search Console in the admin: the clicks, impressions, CTR and position of the site with its top queries and pages on a page of the SEO menu, and those of each post in its SEO box, read with the key of a service account of Google. Version 0.31.0: the Integrations tab: codes of webmaster tools on the home page, taken from Yoast SEO, Rank Math and All in One SEO, and the tags of Google Analytics, Google Tag Manager, Meta Pixel and TikTok Pixel, loaded on the visitor's first move and waiting for consent when asked. Version 0.30.0: the description made from the text of a post and the length checks of the content analysis go by the width search results give, not by a number of characters. Version 0.29.0: alt texts and titles of images from their names, on upload and in bulk editing for the images already uploaded. Version 0.28.0: Local SEO: the type of the organization, its address, phone, opening hours and place on the map in the Schema graph, taken from Rank Math, Yoast SEO, All in One SEO or the theme. Version 0.27.0: JSON-LD of its own for a post or a term, added to its graph. Version 0.26.0: the type of page and of article of each post and post type, and FAQ pages from the questions and answers of theme blocks, accordions or the new block Questions and answers. Version 0.25.0: Schema structured data, one JSON-LD graph of the site, whom it represents, the page, the article and the breadcrumb trail, in the mode Auto silent where the theme prints its own. Version 0.24.0: bulk editing of SEO titles and descriptions in a table, for whoever edits the SEO fields. Version 0.23.0: readability of the text with a score of its own, and a column with the SEO and readability scores in the lists of posts. Version 0.22.0: the import takes the keyphrases of Yoast SEO, Rank Math and All in One SEO too. Version 0.21.0: content analysis in the SEO block of posts: a focus keyphrase and more, checks of the page for them and a score. Version 0.20.0: groundwork for the content analysis: Simple SEO reads the text of a page from any editor, ACF and Builder blocks included. Version 0.19.0: a search result preview above the SEO fields of posts and terms, on a computer and on a phone, redone as you type. Version 0.18.0: the Import tab takes over the settings and the SEO fields of All in One SEO too, and removes what AIOSEO left in the database. Version 0.17.0: the Import tab takes over the settings and the SEO fields of Rank Math too, and removes what Rank Math left in the database. Version 0.16.0: the Import tab also removes what Yoast SEO left in the database once its data is imported, part by part, after a backup is confirmed. Version 0.15.0: the Import tab takes over the settings of Yoast SEO and the SEO fields of posts and terms, leaving Simple SEO's own values as they are. Version 0.14.0: the Yoast SEO post meta themes read and write (_yoast_wpseo_title, _yoast_wpseo_metadesc and the like) is Simple SEO's own fields. Version 0.13.0: the Yoast SEO filters themes hook into (title, description, Open Graph, robots, breadcrumbs, sitemaps) change Simple SEO's output. Version 0.12.0: themes made for Yoast SEO keep working without it: wpseo_replace_vars(), yoast_breadcrumb() and WPSEO_Primary_Term are answered by Simple SEO. Version 0.11.0: llms.txt for AI assistants, built from the pages search engines may show, one for each language under wp-loc. Version 0.10.0: the Clean-up tab removes the WordPress version, shortlink, discovery links, emoji script and feed links from pages, each by its own switch. Version 0.9.0: robots.txt and .htaccess edited on the Files tab, with a history of versions; a .htaccess that takes the site down is put back at once. Version 0.8.0: breadcrumbs for themes (PHP, Twig, shortcode) with their own tab, and the primary category of a post. Version 0.7.0: XML sitemap at the addresses Yoast SEO used, a sitemap for each language under wp-loc. Version 0.6.0: settings for the home page, the 404 page and password-protected content. Version 0.5.0: Open Graph and X card. Version 0.4.0: canonical address, noindex and nofollow. Version 0.3.0: page title and meta description from fields and templates. While another SEO plugin is active, nothing is printed."
+msgstr "Версія 0.59.0: більше з Search Console — SEO-блок запису показує, як Google його індексує (в індексі чи ні й чому, останнє сканування, обрана Google канонічна адреса, карти сайту, розширені результати, посилання на перевірку), а сторінка Search Console показує запити майже в топі (позиції 8–20) і сторінки, що втрачають кліки. Версія 0.58.0: власні редиректи, що вмикаються в налаштуваннях, — з адреси, що веде в нікуди, туди, куди сторінка переїхала, або все під шляхом, з кодом 301, 302, 307, 308, 410 чи 451, — їх роблять на сторінці меню SEO або в один клік зі списку 404, а ще їх залишає опублікований запис, сторінка чи термін, чия адреса змінилася; неактивні, поки тема має власні редиректи. Версія 0.57.1: на сайті зі статичною головною без сторінки записів хлібні крихти рубрики більше не ставлять перед нею запис. Версія 0.57.0: змінні в полях — плашки з тим, що вони дадуть на сторінці. Версія 0.56.0: перемикач комп'ютера й телефона в сніпеті — пігулка з іконками. Версія 0.55.0: поля SEO-блоку однакової ширини й з однаковими відступами. Версія 0.54.0: розділи SEO-блоку — один акордеон, відкритий лише один розділ. Версія 0.53.0: SEO-блок запису згорнуто в розділи. Версія 0.52.0: запити з пошуку ключових слів можна завантажити таблицею CSV або списком TXT. Версія 0.51.0: обсяги, конкуренція й ціна кліку запитів із Keyword Planner у Google Ads, безкоштовно. Версія 0.50.0: обсяги, складність, ціна кліку й Google Trends запитів із DataForSEO. Версія 0.49.0: пошук ключових слів — запити навколо фрази з підказок Google і Search Console, питання й теми, а також структура статті через AI. Версія 0.48.0: групи налаштувань згортаються, меню гортається разом зі сторінкою, а вкладка AI відкривається одразу. Версія 0.47.0: налаштування в групах у меню ліворуч, підвкладки згори, на білому тлі. Версія 0.46.0: менше запитів до бази на сайті й в адмінці. Версія 0.45.0: Markdown-версії сторінок для ШІ-асистентів і агентів (llmstxt.org), вмикаються на вкладці llms.txt, для кожного типу сторінок — зі своїми частинами; сторінки й llms.txt посилаються на них. Версія 0.44.0: магазин WooCommerce бере SEO-поля й назву своєї сторінки; хлібні крихти товарів ідуть через магазин і категорії; кошик, оформлення, акаунт і приховані товари — поза пошуком і картами сайту. Версія 0.43.0: товари WooCommerce у графі Schema (власні дані товару WooCommerce, пов'язані зі сторінкою, продавцем і брендом) і в Open Graph; політика повернень магазину. Версія 0.42.0: AI пише alt-тексти зображень за тим, що бачить на них: кнопка в медіатеці, порожні — в масовому редагуванні, а кожне нове зображення — у фоні. Версія 0.41.0: SEO-блок пише SEO-заголовок, мета-опис і основну ключову фразу за допомогою AI — через провайдера, підключеного в Налаштування → Підключення; змінні шаблону лишаються. Версія 0.40.0: SEO-блок підказує внутрішні посилання — інші сторінки цього сайту, які текст згадує їхньою ключовою фразою чи назвою, але ще не посилається на них. Версія 0.39.0: аудит показує сторінки, на які не посилається жодна інша. Версія 0.38.0: аудит перевіряє й посилання на сторінках — на цей сайт та інші: биті, посилання цього сайту з переспрямуванням, а ті, що не відповіли, — знову через день. Версія 0.37.0: аудит сторінок карти сайту такими, як їх бачить відвідувач: заголовки й описи, яких немає або які повторюються, заголовки H1, зображення без alt-тексту, канонічні адреси, noindex і сторінки, що не відкриваються, — у фоні, на сторінці меню SEO. Версія 0.36.0: монітор ненайдених сторінок: адреси, що відповідають 404, скільки разів і звідки прийшли відвідувачі, без IP-адрес, на сторінці меню SEO, і чернетка редиректу теми WP Base з однієї в один клік. Версія 0.35.0: інструменти для AI-агентів через Simple MCP: SEO-поля записів і термінів, сторінки без власного заголовка чи опису, аналіз, Search Console, налаштування та IndexNow. Версія 0.34.0: команди WP-CLI (wp simple-seo) для SEO-полів записів і термінів, аналізу, імпорту та IndexNow, а SEO-поля кожного типу записів і таксономії — в REST API. Версія 0.33.0: IndexNow — опубліковану, змінену, перенесену чи зняту сторінку за хвилину надсилаємо до Bing, щоб пошуковики прийшли на неї раніше; Яндекс більше не підтримується. Версія 0.32.0: Google Search Console в адмінці — кліки, покази, CTR і позиція сайту з найчастішими запитами й найпопулярнішими сторінками на сторінці меню SEO, а також дані кожного запису в його SEO-блоці; читаються ключем сервісного акаунта Google. Версія 0.31.0: вкладка «Інтеграції» — коди вебмайстрів на головній з перенесенням із Yoast SEO, Rank Math і All in One SEO та теги Google Analytics, Google Tag Manager, Meta Pixel і TikTok Pixel, що вантажаться на перший рух відвідувача й за потреби чекають згоди. Версія 0.30.0: опис, зроблений із тексту запису, і перевірки довжини в аналізі контенту враховують ширину, яку дає пошукова видача, а не кількість символів. Версія 0.29.0: alt-тексти й заголовки зображень з їхніх назв — під час завантаження й у масовому редагуванні для вже завантажених. Версія 0.28.0: локальне SEO — тип організації, її адреса, телефон, години роботи й місце на карті в графі Schema, з перенесенням із Rank Math, Yoast SEO, All in One SEO чи теми. Версія 0.27.0: власна JSON-LD розмітка запису чи терміна, що додається до його графа. Версія 0.26.0: тип сторінки й статті кожного запису й типу записів, сторінки FAQ із питань і відповідей блоків теми, акордеонів або нового блоку «Питання й відповіді». Версія 0.25.0: структуровані дані Schema — один граф JSON-LD: сайт, кого він представляє, сторінка, стаття й хлібні крихти; у режимі «Авто» мовчить там, де тема друкує свій. Версія 0.24.0: масове редагування SEO-заголовків і описів у таблиці — для всіх, хто редагує SEO-поля. Версія 0.23.0: читабельність тексту з власною оцінкою та колонка з SEO-оцінкою й оцінкою читабельності в списках записів. Версія 0.22.0: імпорт переносить також ключові фрази з Yoast SEO, Rank Math і All in One SEO. Версія 0.21.0: аналіз контенту в SEO-блоці записів — основна й додаткові ключові фрази, перевірки сторінки на них і оцінка. Версія 0.20.0: основа для аналізу контенту — Simple SEO читає текст сторінки з будь-якого редактора, разом із блоками ACF і Builder. Версія 0.19.0: над SEO-полями записів і термінів — вигляд сторінки в пошуковій видачі, на комп'ютері й на телефоні, що оновлюється під час набору. Версія 0.18.0: вкладка «Імпорт» переносить налаштування й SEO-поля також з All in One SEO і прибирає з бази те, що лишилося від AIOSEO. Версія 0.17.0: вкладка «Імпорт» переносить налаштування й SEO-поля також із Rank Math і прибирає з бази те, що лишилося від Rank Math. Версія 0.16.0: вкладка «Імпорт» також прибирає з бази те, що лишив Yoast SEO, після імпорту його даних — частинами й після підтвердження резервної копії. Версія 0.15.0: вкладка «Імпорт» переносить налаштування Yoast SEO і SEO-поля записів і термінів, лишаючи власні значення Simple SEO як є. Версія 0.14.0: мета записів Yoast SEO, яку теми читають і пишуть (_yoast_wpseo_title, _yoast_wpseo_metadesc тощо), — це власні поля Simple SEO. Версія 0.13.0: фільтри Yoast SEO, якими користуються теми (заголовок, опис, Open Graph, robots, хлібні крихти, карти сайту), змінюють вивід Simple SEO. Версія 0.12.0: теми, зроблені під Yoast SEO, працюють і без нього: wpseo_replace_vars(), yoast_breadcrumb() і WPSEO_Primary_Term обслуговує Simple SEO. Версія 0.11.0: llms.txt для ШІ-асистентів зі сторінок, які можуть показувати пошуковики, окремий для кожної мови з wp-loc. Версія 0.10.0: вкладка «Чистка коду» прибирає зі сторінок версію WordPress, коротке посилання, службові посилання, скрипт емодзі й посилання на стрічки — кожне окремим перемикачем. Версія 0.9.0: robots.txt і .htaccess редагуються на вкладці «Файли», з історією версій; .htaccess, що кладе сайт, одразу повертається назад. Версія 0.8.0: хлібні крихти для тем (PHP, Twig, шорткод) з власною вкладкою та основна рубрика запису. Версія 0.7.0: XML-карта сайту за адресами, якими користувався Yoast SEO, окрема для кожної мови з wp-loc. Версія 0.6.0: налаштування головної, сторінки 404 і вмісту, захищеного паролем. Версія 0.5.0: Open Graph і картка X. Версія 0.4.0: канонічна адреса, noindex і nofollow. Версія 0.3.0: заголовок сторінки й мета-опис із полів і шаблонів. Поки активний інший SEO-плагін, нічого не виводиться."
 
 #: includes/class-simple-seo-google-ads.php:85
 msgid "Google Ads is not connected: choose the key of a service account on the Keyword research tab."
 msgstr "Google Ads не підключено: виберіть ключ сервісного акаунта на вкладці «Пошук ключових слів»."
 
 #: includes/class-simple-seo-google-ads.php:99
-#: includes/class-simple-seo-search-console.php:346
+#: includes/class-simple-seo-search-console.php:359
 msgid "The saved key cannot be read: the keys and salts of the site in wp-config.php have changed since. Paste the key again."
 msgstr "Збережений ключ не читається: ключі й солі сайту в wp-config.php відтоді змінилися. Вставте ключ ще раз."
 
 #. translators: %s: what Google answered.
 #: includes/class-simple-seo-google-ads.php:138
-#: includes/class-simple-seo-search-console.php:387
+#: includes/class-simple-seo-search-console.php:400
 #, php-format
 msgid "Google did not let the service account in (%s): check that its key is not deleted in Google Cloud, or paste a new one."
 msgstr "Google не впустив сервісний акаунт (%s): перевірте, чи його ключ не видалено в Google Cloud, або вставте новий."
@@ -1480,6 +1480,7 @@ msgstr "переспрямування (%s): з вимкненим плагін�
 
 #: includes/class-simple-seo-indexing.php:58
 #: includes/class-simple-seo-indexing.php:105
+#: includes/class-simple-seo-search-console.php:1149
 msgid "Indexing"
 msgstr "Індексація"
 
@@ -1791,21 +1792,23 @@ msgid "12 months"
 msgstr "12 місяців"
 
 #: includes/class-simple-seo-keywords.php:875
-#: includes/class-simple-seo-search-console.php:908
-#: includes/class-simple-seo-search-console.php:969
+#: includes/class-simple-seo-search-console.php:1314
+#: includes/class-simple-seo-search-console.php:1378
 #: includes/views/keywords.php:175
 msgid "Impressions"
 msgstr "Покази"
 
 #: includes/class-simple-seo-keywords.php:875
-#: includes/class-simple-seo-search-console.php:907
-#: includes/class-simple-seo-search-console.php:969
+#: includes/class-simple-seo-search-console.php:1313
+#: includes/class-simple-seo-search-console.php:1378
+#: includes/class-simple-seo-search-console.php:1423
 #: includes/views/keywords.php:176
 msgid "Clicks"
 msgstr "Кліки"
 
 #: includes/class-simple-seo-keywords.php:875
-#: includes/class-simple-seo-search-console.php:969
+#: includes/class-simple-seo-search-console.php:1378
+#: includes/class-simple-seo-search-console.php:1423
 #: includes/views/keywords.php:177
 msgid "Position"
 msgstr "Позиція"
@@ -2616,127 +2619,316 @@ msgstr "SEO: %s"
 msgid "Readability: %s"
 msgstr "Читабельність: %s"
 
-#: includes/class-simple-seo-search-console.php:87
+#: includes/class-simple-seo-search-console.php:100
 msgid "Connection"
 msgstr "Підключення"
 
-#: includes/class-simple-seo-search-console.php:88
+#: includes/class-simple-seo-search-console.php:101
 msgid "How to connect"
 msgstr "Як підключити"
 
-#: includes/class-simple-seo-search-console.php:183
+#: includes/class-simple-seo-search-console.php:196
 msgid "The PHP of this server has no openssl extension: Simple SEO cannot sign in to Google without it."
 msgstr "PHP на цьому сервері не має розширення openssl: без нього Simple SEO не може увійти в Google."
 
-#: includes/class-simple-seo-search-console.php:188
+#: includes/class-simple-seo-search-console.php:201
 msgid "The key is not JSON: paste the whole content of the file Google gave."
 msgstr "Ключ не є JSON: вставте весь вміст файлу, який дав Google."
 
-#: includes/class-simple-seo-search-console.php:191
+#: includes/class-simple-seo-search-console.php:204
 msgid "This is not the key of a service account: create a key of the service account as a JSON file."
 msgstr "Це не ключ сервісного акаунта: створіть ключ сервісного акаунта у вигляді файлу JSON."
 
-#: includes/class-simple-seo-search-console.php:197
+#: includes/class-simple-seo-search-console.php:210
 msgid "The key has no email of the service account (client_email)."
 msgstr "У ключі немає email сервісного акаунта (client_email)."
 
-#: includes/class-simple-seo-search-console.php:201
+#: includes/class-simple-seo-search-console.php:214
 msgid "The private key in the file cannot be read (private_key): create a new key and paste the file as it is."
 msgstr "Приватний ключ у файлі не читається (private_key): створіть новий ключ і вставте файл як є."
 
-#: includes/class-simple-seo-search-console.php:206
+#: includes/class-simple-seo-search-console.php:219
 msgid "The key cannot be kept encrypted on this server."
 msgstr "На цьому сервері ключ неможливо зберегти зашифрованим."
 
-#: includes/class-simple-seo-search-console.php:313
+#: includes/class-simple-seo-search-console.php:326
 msgid "The private key cannot sign the request to Google: paste the key again."
 msgstr "Приватний ключ не може підписати запит до Google: вставте ключ ще раз."
 
-#: includes/class-simple-seo-search-console.php:332
+#: includes/class-simple-seo-search-console.php:345
 msgid "Search Console is not connected."
 msgstr "Search Console не підключено."
 
-#: includes/class-simple-seo-search-console.php:451
+#: includes/class-simple-seo-search-console.php:464
 msgid "The Google Search Console API is off in the project of the service account: turn it on in Google Cloud (APIs and services, Library), wait a few minutes and open this page again."
 msgstr "У проєкті сервісного акаунта вимкнено Google Search Console API: увімкніть його в Google Cloud («API та сервіси», «Бібліотека»), зачекайте кілька хвилин і відкрийте цю сторінку знову."
 
 #. translators: %s: email of the service account.
-#: includes/class-simple-seo-search-console.php:455
+#: includes/class-simple-seo-search-console.php:468
 #, php-format
 msgid "The service account has no access to the property: in Search Console, add %s as a user of the property (Settings, Users and permissions; Restricted is enough)."
 msgstr "Сервісний акаунт не має доступу до ресурсу: у Search Console додайте %s користувачем ресурсу («Налаштування», «Користувачі та дозволи»; досить дозволу «Обмежений»)."
 
-#: includes/class-simple-seo-search-console.php:458
+#: includes/class-simple-seo-search-console.php:471
 msgid "Search Console has no such property: choose another one on the Search Console tab of the settings."
 msgstr "У Search Console немає такого ресурсу: оберіть інший на вкладці «Search Console» налаштувань."
 
-#: includes/class-simple-seo-search-console.php:461
+#: includes/class-simple-seo-search-console.php:474
 msgid "Google asks to wait: too many requests. Open this page again in a few minutes."
 msgstr "Google просить зачекати: забагато запитів. Відкрийте цю сторінку знову за кілька хвилин."
 
 #. translators: 1: HTTP status, 2: what Google said.
-#: includes/class-simple-seo-search-console.php:465
+#: includes/class-simple-seo-search-console.php:478
 #, php-format
 msgid "Search Console answered %1$s: %2$s"
 msgstr "Search Console відповів %1$s: %2$s"
 
 #. translators: %s: the error.
-#: includes/class-simple-seo-search-console.php:470
+#: includes/class-simple-seo-search-console.php:483
 #, php-format
 msgid "Google cannot be reached from this server: %s"
 msgstr "З цього сервера Google недоступний: %s"
 
 #. translators: %s: email of the service account.
-#: includes/class-simple-seo-search-console.php:564
+#: includes/class-simple-seo-search-console.php:577
 #, php-format
 msgid "The service account sees no property of this site: in Search Console, add %s as a user of the property of this site, or choose a property on the Search Console tab of the settings."
 msgstr "Сервісний акаунт не бачить ресурсу цього сайту: у Search Console додайте %s користувачем ресурсу цього сайту або оберіть ресурс на вкладці «Search Console» налаштувань."
 
-#: includes/class-simple-seo-search-console.php:762
+#: includes/class-simple-seo-search-console.php:914
+#: includes/class-simple-seo-search-console.php:1017
 msgid "Search Console has data of published pages only."
 msgstr "Search Console має дані лише опублікованих сторінок."
 
-#: includes/class-simple-seo-search-console.php:862
+#: includes/class-simple-seo-search-console.php:1127
 msgid "The data of Search Console cannot be loaded now."
 msgstr "Дані Search Console зараз не завантажуються."
 
-#: includes/class-simple-seo-search-console.php:868
+#: includes/class-simple-seo-search-console.php:1133
 msgid "Loading the data of Search Console…"
 msgstr "Завантаження даних Search Console…"
 
-#: includes/class-simple-seo-search-console.php:879
+#: includes/class-simple-seo-search-console.php:1154
 msgid "Search Console has no data of the site yet."
 msgstr "Search Console ще не має даних сайту."
 
 #. translators: 1: first day, 2: last day.
-#: includes/class-simple-seo-search-console.php:886
+#: includes/class-simple-seo-search-console.php:1160
 #, php-format
 msgid "Google search, %1$s – %2$s:"
 msgstr "Пошук Google, %1$s – %2$s:"
 
-#: includes/class-simple-seo-search-console.php:891
+#: includes/class-simple-seo-search-console.php:1165
 msgid "No queries of this page in these days: Google shows it to no one yet, or leaves out its rare queries."
 msgstr "За ці дні запитів цієї сторінки немає: Google її ще нікому не показує або не називає її рідкісних запитів."
 
-#: includes/class-simple-seo-search-console.php:895
-#: includes/views/search-console.php:76
+#: includes/class-simple-seo-search-console.php:1167
+#: includes/class-simple-seo-search-console.php:1176
+#: includes/views/search-console.php:77
+#: includes/views/search-console.php:101
 msgid "Query"
 msgstr "Запит"
 
-#: includes/class-simple-seo-search-console.php:909
-#: includes/class-simple-seo-search-console.php:969
+#: includes/class-simple-seo-search-console.php:1172
+#: includes/views/search-console.php:93
+msgid "Close to the top"
+msgstr "Майже в топі"
+
+#. translators: 1: first position, 2: last position.
+#: includes/class-simple-seo-search-console.php:1174
+#, php-format
+msgid "Queries of this page at positions %1$s–%2$s, the most shown first: the easiest to bring to the first page of Google."
+msgstr "Запити цієї сторінки на позиціях %1$s–%2$s, спершу ті, що показуються найчастіше: їх найлегше підтягнути на першу сторінку Google."
+
+#: includes/class-simple-seo-search-console.php:1196
+msgid "In the index of Google"
+msgstr "В індексі Google"
+
+#: includes/class-simple-seo-search-console.php:1197
+msgid "In the index of Google, with warnings"
+msgstr "В індексі Google, із застереженнями"
+
+#: includes/class-simple-seo-search-console.php:1198
+msgid "Not in the index of Google: an error keeps it out"
+msgstr "Не в індексі Google: заважає помилка"
+
+#: includes/class-simple-seo-search-console.php:1199
+msgid "Not in the index of Google"
+msgstr "Не в індексі Google"
+
+#: includes/class-simple-seo-search-console.php:1201
+msgid "Google gave no verdict"
+msgstr "Google не дав висновку"
+
+#. translators: %s: date and time.
+#: includes/class-simple-seo-search-console.php:1210
+#, php-format
+msgid "Last crawled %s, as a smartphone."
+msgstr "Востаннє просканована %s роботом для смартфонів."
+
+#. translators: %s: date and time.
+#: includes/class-simple-seo-search-console.php:1212
+#, php-format
+msgid "Last crawled %s, as a computer."
+msgstr "Востаннє просканована %s роботом для комп'ютерів."
+
+#. translators: %s: date and time.
+#: includes/class-simple-seo-search-console.php:1215
+#, php-format
+msgid "Last crawled %s."
+msgstr "Востаннє просканована %s."
+
+#: includes/class-simple-seo-search-console.php:1217
+msgid "Google has not crawled it yet."
+msgstr "Google ще не сканував цю сторінку."
+
+#: includes/class-simple-seo-search-console.php:1221
+msgid "Google takes the page for one that is not there (soft 404): it has little or nothing of its own."
+msgstr "Google вважає сторінку неіснуючою (soft 404): на ній мало власного вмісту або його немає зовсім."
+
+#: includes/class-simple-seo-search-console.php:1222
+msgid "Google could not fetch the page: robots.txt keeps it out."
+msgstr "Google не зміг завантажити сторінку: її закриває robots.txt."
+
+#: includes/class-simple-seo-search-console.php:1223
+msgid "Google could not fetch the page: it answered 404, not found."
+msgstr "Google не зміг завантажити сторінку: вона відповіла 404 — не знайдено."
+
+#: includes/class-simple-seo-search-console.php:1224
+msgid "Google could not fetch the page: it asks to log in (401)."
+msgstr "Google не зміг завантажити сторінку: вона вимагає входу (401)."
+
+#: includes/class-simple-seo-search-console.php:1225
+msgid "Google could not fetch the page: access is forbidden (403)."
+msgstr "Google не зміг завантажити сторінку: доступ заборонено (403)."
+
+#: includes/class-simple-seo-search-console.php:1226
+msgid "Google could not fetch the page: it answered with an error 4xx."
+msgstr "Google не зміг завантажити сторінку: вона відповіла помилкою 4xx."
+
+#: includes/class-simple-seo-search-console.php:1227
+msgid "Google could not fetch the page: the server answered with an error 5xx."
+msgstr "Google не зміг завантажити сторінку: сервер відповів помилкою 5xx."
+
+#: includes/class-simple-seo-search-console.php:1228
+msgid "Google could not fetch the page: its redirect leads nowhere or round in a loop."
+msgstr "Google не зміг завантажити сторінку: її редирект веде в нікуди або по колу."
+
+#: includes/class-simple-seo-search-console.php:1229
+msgid "Google could not fetch the page: an error on the side of Google."
+msgstr "Google не зміг завантажити сторінку: помилка на боці Google."
+
+#: includes/class-simple-seo-search-console.php:1230
+msgid "Google could not fetch the page: the address is not valid."
+msgstr "Google не зміг завантажити сторінку: адреса недійсна."
+
+#: includes/class-simple-seo-search-console.php:1236
+msgid "robots.txt does not let Google crawl the page."
+msgstr "robots.txt не дозволяє Google сканувати сторінку."
+
+#: includes/class-simple-seo-search-console.php:1239
+msgid "The page asks not to be indexed: noindex in its robots meta tag."
+msgstr "Сторінка просить не індексувати її: noindex у мета-тезі robots."
+
+#: includes/class-simple-seo-search-console.php:1240
+msgid "The page asks not to be indexed: noindex in its X-Robots-Tag header."
+msgstr "Сторінка просить не індексувати її: noindex у заголовку X-Robots-Tag."
+
+#. translators: 1: the address Google chose, 2: the address the page gives.
+#: includes/class-simple-seo-search-console.php:1250
+#, php-format
+msgid "Google chose another canonical address, %1$s; the page gives %2$s."
+msgstr "Google обрав іншу канонічну адресу — %1$s, хоча сторінка вказує %2$s."
+
+#. translators: %s: the address Google chose.
+#: includes/class-simple-seo-search-console.php:1253
+#, php-format
+msgid "The page gives no canonical address; Google chose %s."
+msgstr "Сторінка не вказує канонічної адреси; Google обрав %s."
+
+#: includes/class-simple-seo-search-console.php:1255
+msgid "Google takes the canonical address the page gives."
+msgstr "Google бере канонічну адресу, яку вказує сторінка."
+
+#. translators: %s: list of sitemaps.
+#: includes/class-simple-seo-search-console.php:1260
+#, php-format
+msgid "Sitemaps that list it: %s."
+msgstr "Карти сайту, у яких вона є: %s."
+
+#. translators: %s: number of pages.
+#: includes/class-simple-seo-search-console.php:1266
+#: includes/views/audit.php:340
+#, php-format
+msgid "and %s more"
+msgstr "і ще %s"
+
+#. translators: %s: list of pages.
+#: includes/class-simple-seo-search-console.php:1268
+#, php-format
+msgid "Pages Google found that lead to it: %s."
+msgstr "Сторінки, звідки Google знайшов посилання на неї: %s."
+
+#. translators: 1: type of rich result, 2: number of items.
+#: includes/class-simple-seo-search-console.php:1273
+#, php-format
+msgid "Rich result %1$s, items: %2$s."
+msgstr "Розширений результат %1$s, елементів: %2$s."
+
+#. translators: %s: problems found.
+#: includes/class-simple-seo-search-console.php:1275
+#, php-format
+msgid "Errors: %s."
+msgstr "Помилки: %s."
+
+#. translators: %s: problems found.
+#: includes/class-simple-seo-search-console.php:1277
+#, php-format
+msgid "Warnings: %s."
+msgstr "Застереження: %s."
+
+#: includes/class-simple-seo-search-console.php:1296
+msgid "Open the inspection in Search Console"
+msgstr "Відкрити перевірку в Search Console"
+
+#: includes/class-simple-seo-search-console.php:1297
+msgid "There Google can be asked to crawl the page again."
+msgstr "Там можна попросити Google просканувати сторінку знову."
+
+#: includes/class-simple-seo-search-console.php:1315
+#: includes/class-simple-seo-search-console.php:1378
 msgid "CTR"
 msgstr "CTR"
 
-#: includes/class-simple-seo-search-console.php:910
+#: includes/class-simple-seo-search-console.php:1316
 msgid "Average position"
 msgstr "Середня позиція"
 
-#: includes/class-simple-seo-search-console.php:974
+#: includes/class-simple-seo-search-console.php:1386
+#: includes/class-simple-seo-search-console.php:1427
 #: includes/views/keywords.php:58
 #: includes/views/tab-keywords.php:68
 msgid "Language"
 msgstr "Мова"
+
+#: includes/class-simple-seo-search-console.php:1423
+msgid "Before"
+msgstr "Раніше"
+
+#: includes/class-simple-seo-search-console.php:1423
+msgid "Lost"
+msgstr "Втрачено"
+
+#: includes/class-simple-seo-search-console.php:1425
+#: includes/views/audit.php:187
+#: includes/views/search-console.php:86
+#: includes/views/search-console.php:101
+msgid "Page"
+msgstr "Сторінка"
+
+#: includes/class-simple-seo-search-console.php:1445
+msgid "Google shows it no more"
+msgstr "Google її більше не показує"
 
 #: includes/class-simple-seo-sitemaps.php:993
 msgid "The sitemaps of the site, language by language. Search engines read every one of them."
@@ -3281,11 +3473,6 @@ msgstr "На перевірених сторінках проблем не зн�
 msgid "No page checked has this problem."
 msgstr "Серед перевірених сторінок такої проблеми немає."
 
-#: includes/views/audit.php:187
-#: includes/views/search-console.php:85
-msgid "Page"
-msgstr "Сторінка"
-
 #. translators: %s: the error of the request.
 #: includes/views/audit.php:209
 #, php-format
@@ -3389,12 +3576,6 @@ msgstr "Відповідає %d"
 #, php-format
 msgid "Checked again on %s."
 msgstr "Буде перевірено знову %s."
-
-#. translators: %s: number of pages.
-#: includes/views/audit.php:340
-#, php-format
-msgid "and %s more"
-msgstr "і ще %s"
 
 #: includes/views/bulk.php:40
 msgid "There is nothing here you may edit."
@@ -3834,51 +4015,75 @@ msgstr "Залишила сторінка, що переїхала"
 msgid "Change"
 msgstr "Змінити"
 
-#: includes/views/search-console.php:16
+#: includes/views/search-console.php:17
 msgid "Open the Search Console tab of the settings"
 msgstr "Відкрити вкладку «Search Console» налаштувань"
 
-#: includes/views/search-console.php:24
+#: includes/views/search-console.php:25
 msgid "Simple SEO is not connected to Google Search Console yet: an administrator connects it with a key of a service account of Google on the Search Console tab of the settings."
 msgstr "Simple SEO ще не підключено до Google Search Console: адміністратор підключає його ключем сервісного акаунта Google на вкладці «Search Console» налаштувань."
 
 #. translators: %s: number of days.
-#: includes/views/search-console.php:40
+#: includes/views/search-console.php:41
 #, php-format
 msgid "%s days"
 msgstr "%s днів"
 
 #. translators: %s: property of Search Console.
-#: includes/views/search-console.php:54
+#: includes/views/search-console.php:55
 #, php-format
 msgid "Search Console has no data of %s for these days yet."
 msgstr "Search Console ще не має даних %s за ці дні."
 
 #. translators: 1: property of Search Console, 2: first day, 3: last day, 4: number of days.
-#: includes/views/search-console.php:62
+#: includes/views/search-console.php:63
 #, php-format
 msgid "Google search, property %1$s: %2$s – %3$s, compared with the %4$s days before. Search Console has its data two or three days late."
 msgstr "Пошук Google, ресурс %1$s: %2$s – %3$s, порівняно з %4$s попередніми днями. Search Console має дані із запізненням на два-три дні."
 
-#: includes/views/search-console.php:74
+#: includes/views/search-console.php:75
 msgid "Top queries"
 msgstr "Найчастіші запити"
 
-#: includes/views/search-console.php:77
+#: includes/views/search-console.php:78
 msgid "Google leaves out rare queries, so the queries add up to less than the totals."
 msgstr "Рідкісних запитів Google не називає, тож сума за запитами менша за підсумки."
 
-#: includes/views/search-console.php:79
+#: includes/views/search-console.php:80
 msgid "No queries in these days."
 msgstr "За ці дні запитів немає."
 
-#: includes/views/search-console.php:83
+#: includes/views/search-console.php:84
 msgid "Top pages"
 msgstr "Найпопулярніші сторінки"
 
-#: includes/views/search-console.php:87
+#: includes/views/search-console.php:88
 msgid "No pages in these days."
 msgstr "За ці дні сторінок немає."
+
+#. translators: 1: first position, 2: last position.
+#: includes/views/search-console.php:97
+#, php-format
+msgid "Queries for which Google shows a page of the site at positions %1$s–%2$s, the most shown first: the end of the first page of results and the second one. They are the easiest to bring higher — make the page answer the query fully, put it in the title and description, link to the page from others."
+msgstr "Запити, за якими Google показує сторінку сайту на позиціях %1$s–%2$s, спершу ті, що показуються найчастіше: кінець першої сторінки видачі й друга сторінка. Їх найлегше підняти вище — нехай сторінка повністю відповідає на запит, згадайте його в заголовку й описі, поставте на неї посилання з інших сторінок."
+
+#: includes/views/search-console.php:103
+msgid "No queries at these positions in these days."
+msgstr "За ці дні немає запитів на цих позиціях."
+
+#: includes/views/search-console.php:106
+msgid "Pages losing clicks"
+msgstr "Сторінки, що втрачають кліки"
+
+#. translators: %s: number of days.
+#: includes/views/search-console.php:110
+#, php-format
+msgid "Pages with fewer clicks in these days than in the %s days before, the biggest loss first. See whether the position fell (a page of another site came above), whether Google still indexes the page (open it and look at its SEO box), or whether people search for it less now."
+msgstr "Сторінки, що за ці дні отримали менше кліків, ніж за попередні %s днів, спершу найбільші втрати. Перевірте, чи не впала позиція (вище піднялася сторінка іншого сайту), чи Google досі індексує сторінку (відкрийте її й подивіться SEO-блок), чи люди тепер рідше таке шукають."
+
+#: includes/views/search-console.php:116
+msgid "No page lost clicks."
+msgstr "Жодна сторінка не втратила кліків."
 
 #: includes/views/settings.php:32
 #: includes/views/settings.php:55

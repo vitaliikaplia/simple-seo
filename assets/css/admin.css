@@ -420,12 +420,71 @@
 	margin: 0 0 .5em;
 }
 
+.simple-seo-gsc * + h4 {
+	margin-top: 1.5em;
+}
+
 .simple-seo-gsc .simple-seo-gsc-totals dd {
 	font-size: 16px;
 }
 
 .simple-seo-gsc-error {
 	color: #b32d2e;
+}
+
+/* How Google indexes a post: the verdict with a dot of its colour, then what is worth knowing,
+   problems in red, what keeps the page out in amber. */
+.simple-seo-gsc-verdict {
+	margin: 0 0 .5em;
+}
+
+.simple-seo-gsc-verdict::before {
+	content: "";
+	display: inline-block;
+	width: 9px;
+	height: 9px;
+	margin-right: 6px;
+	border-radius: 50%;
+	background: #8c8f94;
+}
+
+.simple-seo-gsc-index.is-good .simple-seo-gsc-verdict::before {
+	background: #00a32a;
+}
+
+.simple-seo-gsc-index.is-warn .simple-seo-gsc-verdict::before {
+	background: #dba617;
+}
+
+.simple-seo-gsc-index.is-bad .simple-seo-gsc-verdict::before {
+	background: #d63638;
+}
+
+.simple-seo-gsc-facts {
+	margin: 0 0 1em 1.5em;
+	list-style: disc;
+}
+
+.simple-seo-gsc-facts a {
+	overflow-wrap: anywhere;
+}
+
+.simple-seo-gsc-facts .is-bad {
+	color: #b32d2e;
+}
+
+.simple-seo-gsc-facts .is-warn {
+	color: #8a6200;
+}
+
+.simple-seo-gsc-gone {
+	display: block;
+	color: #50575e;
+	font-size: 12px;
+}
+
+.simple-seo-gsc-page h2 {
+	margin-top: 1.5em;
 }
 
 /* On a phone a row of queries or pages is a block: the query or page, then the numbers, each
@@ -457,6 +516,7 @@
 	}
 
 	.simple-seo-gsc-table td:first-child,
+	.simple-seo-gsc-table .simple-seo-gsc-key,
 	.simple-seo-gsc-table .simple-seo-gsc-language {
 		grid-column: 1 / -1;
 	}

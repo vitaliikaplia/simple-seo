@@ -187,7 +187,7 @@ final class Simple_SEO_Abilities {
 			'simple-seo/search-console'  => array(
 				'label'               => __( 'Google Search Console data', 'simple-seo' ),
 				/* translators: %d: the default number of days. */
-				'description'         => sprintf( __( 'Google Search Console data. Without an ID, of the whole site for the last 7, 28 or 90 days that have data: clicks, impressions, CTR and average position, beside those of the period before, and the top queries and pages. With the ID of a published post, its own for %d days with its top queries. Search Console must be connected on its tab of the settings. Read-only; the answers of Google are kept for six hours.', 'simple-seo' ), Simple_SEO_Search_Console::DEFAULT_DAYS ),
+				'description'         => sprintf( __( 'Google Search Console data. Without an ID, of the whole site for the last 7, 28 or 90 days that have data: clicks, impressions, CTR and average position, beside those of the period before; the top queries and pages; the queries close to the top (a query and a page at positions 8–20, the most shown first: near) and the pages that lost clicks since the period before (losing). With the ID of a published post, its own for %d days with its top queries and those close to the top, and how Google indexes it (index, from URL Inspection: verdict and coverage, the last crawl, a problem of fetching, noindex or robots.txt, the canonical Google chose and the one of the page, sitemaps, pages that lead to it, rich results with their problems, the link to the inspection; or error). Search Console must be connected on its tab of the settings. Read-only; the answers of Google are kept for six hours.', 'simple-seo' ), Simple_SEO_Search_Console::DEFAULT_DAYS ),
 				'input_schema'        => $schema(
 					array(
 						'id'   => array(
@@ -435,8 +435,18 @@ final class Simple_SEO_Abilities {
 		}
 
 		$post = Simple_SEO_Fields::object( 'post', (int) $input['id'] );
+		if ( ! $post instanceof WP_Post ) {
+			return self::no_object( 'post' );
+		}
 
-		return $post instanceof WP_Post ? Simple_SEO_Search_Console::post_report( $post ) : self::no_object( 'post' );
+		$report = Simple_SEO_Search_Console::post_report( $post );
+		if ( is_array( $report ) ) {
+			// How Google indexes it comes apart: its error does not take the data away.
+			$index           = Simple_SEO_Search_Console::inspect_post( $post );
+			$report['index'] = is_wp_error( $index ) ? array( 'error' => $index->get_error_message() ) : $index;
+		}
+
+		return $report;
 	}
 
 	/** @return array<string, array<string, mixed>> Row => its settings. */

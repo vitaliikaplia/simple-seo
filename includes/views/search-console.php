@@ -1,7 +1,8 @@
 <?php
 /**
  * The Search Console page under the SEO menu: the totals of a period beside those of the period
- * before it, the top queries and the top pages of the site.
+ * before it, the top queries and the top pages of the site, the queries close to the top and the
+ * pages that lost clicks.
  *
  * @var int                        $days      The period, in days.
  * @var bool                       $connected Whether a key is saved.
@@ -88,6 +89,32 @@ $simple_seo_settings_link = current_user_can( Simple_SEO_Access::CAP_SETTINGS )
 					<?php endif; ?>
 				</div>
 			</div>
+
+			<h2><?php esc_html_e( 'Close to the top', 'simple-seo' ); ?></h2>
+			<p class="description">
+				<?php
+				/* translators: 1: first position, 2: last position. */
+				echo esc_html( sprintf( __( 'Queries for which Google shows a page of the site at positions %1$s–%2$s, the most shown first: the end of the first page of results and the second one. They are the easiest to bring higher — make the page answer the query fully, put it in the title and description, link to the page from others.', 'simple-seo' ), number_format_i18n( Simple_SEO_Search_Console::NEAR[0] ), number_format_i18n( Simple_SEO_Search_Console::NEAR[1] ) ) );
+				?>
+			</p>
+			<?php if ( $report['near'] ) : ?>
+				<?php echo Simple_SEO_Search_Console::render_table( $report['near'], __( 'Query', 'simple-seo' ), false, __( 'Page', 'simple-seo' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts. ?>
+			<?php else : ?>
+				<p><?php esc_html_e( 'No queries at these positions in these days.', 'simple-seo' ); ?></p>
+			<?php endif; ?>
+
+			<h2><?php esc_html_e( 'Pages losing clicks', 'simple-seo' ); ?></h2>
+			<p class="description">
+				<?php
+				/* translators: %s: number of days. */
+				echo esc_html( sprintf( __( 'Pages with fewer clicks in these days than in the %s days before, the biggest loss first. See whether the position fell (a page of another site came above), whether Google still indexes the page (open it and look at its SEO box), or whether people search for it less now.', 'simple-seo' ), number_format_i18n( $report['days'] ) ) );
+				?>
+			</p>
+			<?php if ( $report['losing'] ) : ?>
+				<?php echo Simple_SEO_Search_Console::render_losing( $report['losing'] ); // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts. ?>
+			<?php else : ?>
+				<p><?php esc_html_e( 'No page lost clicks.', 'simple-seo' ); ?></p>
+			<?php endif; ?>
 		<?php endif; ?>
 	<?php endif; ?>
 </div>
