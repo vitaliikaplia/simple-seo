@@ -170,12 +170,216 @@
 	display: block;
 }
 
-.simple-seo-snippet-notes .is-warning::before {
+.simple-seo-snippet-notes .is-warning::before,
+.simple-seo-share-notes .is-warning::before {
 	content: "\f534";
 	margin-right: 4px;
 	color: #dba617;
 	font: normal 16px/1 dashicons;
 	vertical-align: text-bottom;
+}
+
+/*
+ * A shared link (Simple_SEO_Share): Facebook's card and X's, at the width of their feeds. The image
+ * is cut to 1.91 : 1 as theirs is; without one, Facebook shows the words alone and X a small card.
+ */
+.simple-seo-share {
+	margin: 0 0 1.5em;
+}
+
+.simple-seo-share-network {
+	width: auto;
+	padding: 0 14px;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.simple-seo-share-facebook,
+.simple-seo-share-x {
+	max-width: 500px;
+	overflow-wrap: anywhere;
+}
+
+.simple-seo-share-facebook[hidden],
+.simple-seo-share-x[hidden] {
+	display: none;
+}
+
+.simple-seo-share-image {
+	position: relative;
+	aspect-ratio: 1.91 / 1;
+	overflow: hidden;
+	background: #e4e6eb;
+}
+
+.simple-seo-share-image img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.simple-seo-share:not(.has-image) .simple-seo-share-image {
+	display: none;
+}
+
+.simple-seo-share-facebook {
+	border: 1px solid #dadde1;
+	background: #f0f2f5;
+	color: #050505;
+	font-family: Helvetica, Arial, sans-serif;
+}
+
+.simple-seo-share-facebook .simple-seo-share-text {
+	padding: 10px 12px;
+	border-top: 1px solid #dadde1;
+}
+
+.simple-seo-share:not(.has-image) .simple-seo-share-facebook .simple-seo-share-text {
+	border-top: 0;
+}
+
+.simple-seo-share-facebook .simple-seo-share-domain {
+	overflow: hidden;
+	color: #65676b;
+	font-size: 12px;
+	line-height: 16px;
+	text-overflow: ellipsis;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.simple-seo-share-facebook .simple-seo-share-title {
+	display: -webkit-box;
+	margin-top: 3px;
+	overflow: hidden;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 20px;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+}
+
+.simple-seo-share-facebook .simple-seo-share-description {
+	margin-top: 3px;
+	overflow: hidden;
+	color: #65676b;
+	font-size: 14px;
+	line-height: 18px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.simple-seo-share-description:empty {
+	display: none;
+}
+
+.simple-seo-share-x-card {
+	overflow: hidden;
+	border: 1px solid #cfd9de;
+	border-radius: 16px;
+	background: #fff;
+	color: #0f1419;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* X writes the title on the image, at its bottom left. */
+.simple-seo-share-overlay {
+	position: absolute;
+	bottom: 12px;
+	left: 12px;
+	box-sizing: border-box;
+	max-width: calc(100% - 24px);
+	padding: 0 4px;
+	overflow: hidden;
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.77);
+	color: #fff;
+	font-size: 13px;
+	line-height: 20px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.simple-seo-share-overlay:empty {
+	display: none;
+}
+
+.simple-seo-share-summary {
+	display: flex;
+}
+
+.simple-seo-share.has-image .simple-seo-share-summary {
+	display: none;
+}
+
+.simple-seo-share-thumb {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 130px;
+	min-height: 130px;
+	border-right: 1px solid #cfd9de;
+	background: #f7f9f9;
+	color: #536471;
+}
+
+.simple-seo-share-thumb .dashicons {
+	width: 30px;
+	height: 30px;
+	font-size: 30px;
+}
+
+.simple-seo-share-summary .simple-seo-share-text {
+	align-self: center;
+	min-width: 0;
+	padding: 12px;
+	font-size: 15px;
+	line-height: 20px;
+}
+
+.simple-seo-share-summary .simple-seo-share-domain,
+.simple-seo-share-summary .simple-seo-share-description,
+.simple-seo-share-from {
+	color: #536471;
+}
+
+.simple-seo-share-summary .simple-seo-share-domain,
+.simple-seo-share-summary .simple-seo-share-title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.simple-seo-share-summary .simple-seo-share-description {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+}
+
+.simple-seo-share-from {
+	margin-top: 4px;
+	font-size: 13px;
+	line-height: 16px;
+}
+
+.simple-seo-share:not(.has-image) .simple-seo-share-from {
+	display: none;
+}
+
+.simple-seo-share .simple-seo-snippet-bar,
+.simple-seo-share-notes {
+	max-width: 502px;
+}
+
+.simple-seo-share-notes {
+	margin: 6px 0 0;
+}
+
+.simple-seo-share-notes span {
+	display: block;
 }
 
 /* The content analysis under the keyphrases, SEO and then readability: a dot coloured by how each check went. */
@@ -1376,6 +1580,10 @@
 .simple-seo-box .simple-seo-snippet {
 	max-width: var(--simple-seo-width);
 	margin: 0 0 20px;
+}
+
+.simple-seo-box .simple-seo-share {
+	max-width: var(--simple-seo-width);
 }
 
 .simple-seo-box .simple-seo-analysis,

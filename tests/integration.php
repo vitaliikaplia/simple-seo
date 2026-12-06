@@ -25,6 +25,7 @@ require_once ABSPATH . 'wp-admin/includes/post.php';
 require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-admin.php';
 require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-editor.php';
 require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-snippet.php';
+require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-share.php';
 
 $GLOBALS['sseo_results'] = array( 'pass' => 0, 'fail' => 0 );
 
@@ -2260,6 +2261,124 @@ try {
 	wp_set_current_user( $sseo_u['administrator'] );
 
 	// ------------------------------------------------------------------------------------------
+	sseo_section( 'Shared link preview' );
+
+	wp_set_current_user( $sseo_ed );
+	$sseo_sh_special = get_option( Simple_SEO_Special::OPTION, null );
+	delete_option( Simple_SEO_Social::OPTION );
+	update_option( Simple_SEO_Special::OPTION, array() );
+	Simple_SEO_Settings::flush();
+	$sseo_small                 = $sseo_image( 'sseo-small.jpg', 'image/jpeg', 400, 300 );
+	$sseo_big                   = $sseo_image( 'sseo-big.jpg', 'image/jpeg', 2400, 1260 );
+	wp_update_attachment_metadata( $sseo_big, array( 'width' => 2400, 'height' => 1260, 'file' => 'sseo-big.jpg', 'sizes' => array( 'large' => array( 'file' => 'sseo-big-1024x538.jpg', 'width' => 1024, 'height' => 538, 'mime-type' => 'image/jpeg' ) ) ) );
+	// A draft: a published post more would push the posts of llms.txt below past its limit under wp-loc.
+	$sseo_sh_post               = wp_insert_post( array( 'post_title' => 'Shared post', 'post_status' => 'draft', 'post_excerpt' => 'Shared excerpt' ) );
+	$sseo['posts']['share']     = $sseo_sh_post;
+	$sseo_sh_of                 = static fn(): array => Simple_SEO_Share::data( 'post', get_post( $sseo_sh_post ) );
+	$sseo_sh_ctx                = Simple_SEO_Context::for_post( get_post( $sseo_sh_post ) );
+	$sseo_sh_domain             = (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST );
+	$sseo_sh                    = $sseo_sh_of();
+	sseo_check( 'the card shares what the page shares: the SEO title and description', Simple_SEO_Social::title( $sseo_sh_ctx ) === $sseo_sh['title'] && "Shared post – {$sseo_site}" === $sseo_sh['title'] && Simple_SEO_Social::description( $sseo_sh_ctx ) === $sseo_sh['description'] && 'Shared excerpt' === $sseo_sh['description'], $sseo_sh );
+	sseo_check( 'no image anywhere: none, and nothing to fall back to', null === $sseo_sh['image'] && '' === $sseo_sh['from'] && null === $sseo_sh['fallback'] && 'default' === $sseo_sh['fallbackFrom'] && 0 === $sseo_sh['featured'] && null === $sseo_sh['featuredImage'] && null === $sseo_sh['ownImage'], $sseo_sh );
+	sseo_check( 'the title of the post, the domain of the site, not protected', 'Shared post' === $sseo_sh['raw'] && '' !== $sseo_sh_domain && $sseo_sh_domain === $sseo_sh['domain'] && false === $sseo_sh['protected'], $sseo_sh );
+	sseo_check( 'no saved fields yet', array( 'title' => '', 'description' => '', 'image' => 0 ) === $sseo_sh['own'], $sseo_sh['own'] );
+
+	update_option( Simple_SEO_Social::OPTION, array( 'default_image' => $sseo_default ) );
+	Simple_SEO_Settings::flush();
+	$sseo_sh = $sseo_sh_of();
+	sseo_check( 'the default image of the settings, at its full size', 'default' === $sseo_sh['from'] && str_ends_with( $sseo_sh['image']['url'] ?? '', 'sseo-default.jpg' ) && 1200 === $sseo_sh['image']['width'] && 630 === $sseo_sh['image']['height'] && $sseo_sh['image'] === $sseo_sh['fallback'] && 'default' === $sseo_sh['fallbackFrom'], $sseo_sh );
+	update_post_meta( $sseo_sh_post, '_thumbnail_id', $sseo_small );
+	$sseo_sh = $sseo_sh_of();
+	sseo_check( 'the featured image before the default one; the default one kept for the script', 'featured' === $sseo_sh['from'] && $sseo_small === $sseo_sh['featured'] && str_ends_with( $sseo_sh['image']['url'] ?? '', 'sseo-small.jpg' ) && $sseo_sh['image'] === $sseo_sh['featuredImage'] && str_ends_with( $sseo_sh['fallback']['url'] ?? '', 'sseo-default.jpg' ), $sseo_sh );
+	update_post_meta( $sseo_sh_post, '_simple_seo_og_image', $sseo_big );
+	update_post_meta( $sseo_sh_post, '_simple_seo_og_title', 'Own {title} & "more"' );
+	update_post_meta( $sseo_sh_post, '_simple_seo_og_description', 'Own words {sep} {site}' );
+	$sseo_sh = $sseo_sh_of();
+	sseo_check( 'its own image, title and description first, with variables', 'own' === $sseo_sh['from'] && $sseo_sh['image'] === $sseo_sh['ownImage'] && 'Own Shared post & "more"' === $sseo_sh['title'] && "Own words – {$sseo_site}" === $sseo_sh['description'], $sseo_sh );
+	sseo_check( 'the fields as saved, for the script', array( 'title' => 'Own {title} & "more"', 'description' => 'Own words {sep} {site}', 'image' => $sseo_big ) === $sseo_sh['own'], $sseo_sh['own'] );
+	sseo_check( 'an image is shown at its large size, measured at its full one', str_ends_with( $sseo_sh['image']['url'] ?? '', 'sseo-big-1024x538.jpg' ) && 2400 === $sseo_sh['image']['width'] && 1260 === $sseo_sh['image']['height'], $sseo_sh['image'] );
+	sseo_check( 'no image of a PDF, a post or nothing', null === Simple_SEO_Share::image( $sseo_pdf ) && null === Simple_SEO_Share::image( $sseo_sh_post ) && null === Simple_SEO_Share::image( 0 ) && null === Simple_SEO_Share::image( 99999999 ) );
+	$sseo_pdf_preview = $sseo_image( 'sseo-preview.pdf', 'application/pdf', 0, 0 );
+	wp_update_attachment_metadata( $sseo_pdf_preview, array( 'sizes' => array( 'full' => array( 'file' => 'sseo-preview-pdf.jpg', 'width' => 1088, 'height' => 1408, 'mime-type' => 'image/jpeg' ) ) ) );
+	sseo_check( 'no image of a PDF, even one WordPress draws a picture of', is_array( wp_get_attachment_image_src( $sseo_pdf_preview, 'full' ) ) && null === Simple_SEO_Share::image( $sseo_pdf_preview ) );
+	$sseo_sh_html                = wp_insert_post( array( 'post_title' => 'Fish &amp; <em>chips</em>', 'post_status' => 'draft' ) );
+	$sseo['posts']['share_html'] = $sseo_sh_html;
+	sseo_check( 'the title of the post as plain text, as the networks read it', 'Fish & chips' === Simple_SEO_Share::data( 'post', get_post( $sseo_sh_html ) )['raw'], Simple_SEO_Share::data( 'post', get_post( $sseo_sh_html ) )['raw'] );
+	add_filter( 'simple_seo_social_image', static fn(): int => $sseo_feat );
+	$sseo_sh = $sseo_sh_of();
+	remove_all_filters( 'simple_seo_social_image' );
+	sseo_check( 'an image the theme or a plugin chose', 'filter' === $sseo_sh['from'] && str_ends_with( $sseo_sh['image']['url'] ?? '', 'sseo-featured.png' ), $sseo_sh );
+	add_filter( 'simple_seo_social_image', static fn(): int => $sseo_pdf );
+	$sseo_sh = $sseo_sh_of();
+	remove_all_filters( 'simple_seo_social_image' );
+	sseo_check( 'a filter that gives a non-image: no image', null === $sseo_sh['image'] && '' === $sseo_sh['from'], $sseo_sh );
+
+	update_post_meta( $sseo_p['secret'], '_thumbnail_id', $sseo_feat );
+	$sseo_sh = Simple_SEO_Share::data( 'post', get_post( $sseo_p['secret'] ) );
+	sseo_check( 'a protected post: no featured image, the default one', true === $sseo_sh['protected'] && 0 === $sseo_sh['featured'] && null === $sseo_sh['featuredImage'] && 'default' === $sseo_sh['from'], $sseo_sh );
+	update_option( Simple_SEO_Special::OPTION, array( 'password' => array( 'image' => $sseo_small ) ) );
+	Simple_SEO_Settings::flush();
+	$sseo_sh = Simple_SEO_Share::data( 'post', get_post( $sseo_p['secret'] ) );
+	sseo_check( 'a protected post: the image of its special page before the default one', 'special' === $sseo_sh['from'] && 'special' === $sseo_sh['fallbackFrom'] && str_ends_with( $sseo_sh['image']['url'] ?? '', 'sseo-small.jpg' ) && $sseo_sh['image'] === $sseo_sh['fallback'], $sseo_sh );
+	$sseo_sh = $sseo_sh_of();
+	sseo_check( 'another post does not take the image of protected posts', 'default' === $sseo_sh['fallbackFrom'] && str_ends_with( $sseo_sh['fallback']['url'] ?? '', 'sseo-default.jpg' ), $sseo_sh );
+	update_option( Simple_SEO_Special::OPTION, array() );
+	Simple_SEO_Settings::flush();
+
+	update_term_meta( $sseo_cat_id, '_simple_seo_og_image', $sseo_og );
+	$sseo_sh_term = get_term( $sseo_cat_id );
+	$sseo_sh      = Simple_SEO_Share::data( 'term', $sseo_sh_term );
+	sseo_check( 'a term: its own image, no featured image, its name', 'own' === $sseo_sh['from'] && str_ends_with( $sseo_sh['image']['url'] ?? '', 'sseo-og.jpg' ) && 0 === $sseo_sh['featured'] && null === $sseo_sh['featuredImage'] && Simple_SEO_Variables::plain( $sseo_sh_term->name ) === $sseo_sh['raw'] && Simple_SEO_Social::title( Simple_SEO_Context::for_term( $sseo_sh_term ) ) === $sseo_sh['title'], $sseo_sh );
+
+	$sseo_l = array( 'none' => 'None <b>', 'own' => 'Own.', 'size' => '%1$s × %2$s.', 'small' => '%1$s × %2$s, small.' );
+	$sseo_i = static fn( int $width, int $height ): array => array( 'url' => 'https://example.com/i.jpg', 'width' => $width, 'height' => $height );
+	sseo_check( 'note: no image is a warning, escaped', '<span class="is-warning">None &lt;b&gt;</span>' === Simple_SEO_Share::note( '', null, $sseo_l ) && '<span class="is-warning">None &lt;b&gt;</span>' === Simple_SEO_Share::note( 'own', null, $sseo_l ) && '<span class="is-warning">None &lt;b&gt;</span>' === Simple_SEO_Share::note( '', $sseo_i( 1200, 630 ), $sseo_l ) );
+	sseo_check( 'note: where the image comes from and its size', '<span>Own. ' . number_format_i18n( 1200 ) . ' × 630.</span>' === Simple_SEO_Share::note( 'own', $sseo_i( 1200, 630 ), $sseo_l ), Simple_SEO_Share::note( 'own', $sseo_i( 1200, 630 ), $sseo_l ) );
+	sseo_check( 'note: 600 × 315 is not small; narrower or lower is, and warned', '<span>Own. 600 × 315.</span>' === Simple_SEO_Share::note( 'own', $sseo_i( 600, 315 ), $sseo_l ) && '<span class="is-warning">Own. 599 × 630, small.</span>' === Simple_SEO_Share::note( 'own', $sseo_i( 599, 630 ), $sseo_l ) && '<span class="is-warning">Own. ' . number_format_i18n( 1200 ) . ' × 314, small.</span>' === Simple_SEO_Share::note( 'own', $sseo_i( 1200, 314 ), $sseo_l ) );
+	sseo_check( 'note: an image of unknown size, its source alone', '<span>Own.</span>' === Simple_SEO_Share::note( 'own', $sseo_i( 0, 0 ), $sseo_l ) );
+	sseo_check( 'the script warns of small images as PHP does', str_contains( (string) file_get_contents( SIMPLE_SEO_DIR . 'assets/js/admin.js' ), 'var SHARE_SMALL = [ ' . Simple_SEO_Share::SMALL[0] . ', ' . Simple_SEO_Share::SMALL[1] . ' ];' ) );
+
+	$sseo_html = Simple_SEO_Share::render( 'post', get_post( $sseo_sh_post ) );
+	preg_match( '/data-simple-seo-share="([^"]*)"/', $sseo_html, $sseo_m );
+	$sseo_json = json_decode( html_entity_decode( $sseo_m[1] ?? '', ENT_QUOTES, 'UTF-8' ), true );
+	sseo_check( 'the card carries its data and its labels', is_array( $sseo_json ) && 'own' === $sseo_json['from'] && 'Own Shared post & "more"' === $sseo_json['title'] && 'Shared link preview' === $sseo_json['l10n']['heading'] && str_contains( $sseo_json['l10n']['from'], '%s' ) && 10 === count( $sseo_json['l10n'] ), $sseo_json['l10n'] ?? $sseo_html );
+	sseo_check( 'with an image: marked, both cards show it, X writes the title on it', str_starts_with( $sseo_html, '<div class="simple-seo-share has-image" data-simple-seo-share="' ) && 2 === substr_count( $sseo_html, '<div class="simple-seo-share-image"><img src="' . esc_url( $sseo_json['image']['url'] ?? '' ) . '" alt="" data-simple-seo-part="image">' ) && str_contains( $sseo_html, '<span class="simple-seo-share-overlay" data-simple-seo-part="title">Own Shared post &amp; &quot;more&quot;</span></div>' ), $sseo_html );
+	sseo_check( 'the card escapes what it prints', str_contains( $sseo_html, '<div class="simple-seo-share-title" data-simple-seo-part="title">Own Shared post &amp; &quot;more&quot;</div>' ) && 2 === substr_count( $sseo_html, '<div class="simple-seo-share-domain" data-simple-seo-part="domain">' . esc_html( $sseo_sh_domain ) . '</div>' ) && 2 === substr_count( $sseo_html, 'data-simple-seo-part="description">Own words – ' . esc_html( $sseo_site ) . '</div>' ) );
+	sseo_check(
+		'Facebook or X: a pill of two named buttons, Facebook chosen; shown by the script, the X card hidden till then',
+		str_contains( $sseo_html, '<span class="simple-seo-snippet-views" role="group" aria-label="Shared link preview" hidden><button type="button" class="simple-seo-snippet-view simple-seo-share-network" data-simple-seo-network="facebook" aria-pressed="true">Facebook</button><button type="button" class="simple-seo-snippet-view simple-seo-share-network" data-simple-seo-network="x" aria-pressed="false">X</button></span>' )
+			&& str_contains( $sseo_html, '<div class="simple-seo-share-facebook"><div class="simple-seo-share-image">' ) && str_contains( $sseo_html, '<div class="simple-seo-share-x" hidden><div class="simple-seo-share-x-card"><div class="simple-seo-share-image">' ),
+		$sseo_html
+	);
+	sseo_check( 'X: the small card waits for a page without an image, the site under the card', str_contains( $sseo_html, '<div class="simple-seo-share-summary"><span class="simple-seo-share-thumb"><span class="dashicons dashicons-media-text" aria-hidden="true"></span></span><div class="simple-seo-share-text">' ) && str_contains( $sseo_html, '<div class="simple-seo-share-from" data-simple-seo-part="from">From ' . esc_html( $sseo_sh_domain ) . '</div>' ) );
+	sseo_check( 'the note: its own image and its size', str_contains( $sseo_html, '<p class="simple-seo-share-notes description"><span>Image: its own, chosen below. ' . number_format_i18n( 2400 ) . ' × ' . number_format_i18n( 1260 ) . ' pixels.</span></p>' ), $sseo_html );
+
+	delete_option( Simple_SEO_Social::OPTION );
+	Simple_SEO_Settings::flush();
+	$sseo_html = Simple_SEO_Share::render( 'post', get_post( $sseo_p['editor_post'] ) );
+	sseo_check( 'no image: the card unmarked, the image empty, the note a warning', str_starts_with( $sseo_html, '<div class="simple-seo-share" data-simple-seo-share="' ) && 2 === substr_count( $sseo_html, '<img src="" alt="" data-simple-seo-part="image">' ) && str_contains( $sseo_html, '<p class="simple-seo-share-notes description"><span class="is-warning">No image: ' ), $sseo_html );
+	$sseo_html = Simple_SEO_Share::render( 'post', get_post( $sseo['posts']['snippet'] ) );
+	sseo_check( 'no title of ours: the card shows the post\'s own, as the networks do', str_contains( $sseo_html, '<div class="simple-seo-share-title" data-simple-seo-part="title">Snippet post</div>' ) && str_contains( $sseo_html, 'data-simple-seo-part="title">Snippet post</span>' ), $sseo_html );
+
+	$sseo_html  = sseo_capture( static fn() => Simple_SEO_Editor::render_meta_box( get_post( $sseo_sh_post ) ) );
+	$sseo_sh_at = array( strpos( $sseo_html, '<span class="simple-seo-section-title">Social networks</span>' ), strpos( $sseo_html, 'data-simple-seo-share=' ), strpos( $sseo_html, 'name="simple_seo[og_title]"' ) );
+	sseo_check( 'meta box: the card opens the Social networks section, above its fields', ! in_array( false, $sseo_sh_at, true ) && $sseo_sh_at[0] < $sseo_sh_at[1] && $sseo_sh_at[1] < $sseo_sh_at[2] && 1 === substr_count( $sseo_html, 'data-simple-seo-share=' ), $sseo_sh_at );
+	$sseo_html  = sseo_capture( static fn() => Simple_SEO_Editor::render_term_fields( $sseo_sh_term ) );
+	$sseo_sh_at = array( strpos( $sseo_html, '>Social networks</h3>' ), strpos( $sseo_html, '<tr class="form-field simple-seo-share-row"><td colspan="2" style="padding-left:0"><div class="simple-seo-share has-image" data-simple-seo-share=' ), strpos( $sseo_html, 'name="simple_seo[og_title]"' ) );
+	sseo_check( 'term form: the card in a row of its own under the Social networks heading', ! in_array( false, $sseo_sh_at, true ) && $sseo_sh_at[0] < $sseo_sh_at[1] && $sseo_sh_at[1] < $sseo_sh_at[2] && 1 === substr_count( $sseo_html, 'data-simple-seo-share=' ), $sseo_sh_at );
+	delete_term_meta( $sseo_cat_id, '_simple_seo_og_image' );
+
+	$sseo_admin_js = (string) file_get_contents( SIMPLE_SEO_DIR . 'assets/js/admin.js' );
+	sseo_check( 'the script draws the cards before the search result preview, which hands them its values', strpos( $sseo_admin_js, "'[data-simple-seo-share]' ), initShare" ) < strpos( $sseo_admin_js, "'[data-simple-seo-snippet]' ), initSnippet" ) && str_contains( $sseo_admin_js, 'renderShare( share, now );' ) && str_contains( $sseo_admin_js, 'redraw = schedule;' ) );
+	sseo_check( 'the image picker tells the cards what it chose, and that it removed it', str_contains( $sseo_admin_js, "input.setAttribute( 'data-simple-seo-image', JSON.stringify(" ) && str_contains( $sseo_admin_js, "input.removeAttribute( 'data-simple-seo-image' );" ) && 2 <= substr_count( $sseo_admin_js, "input.dispatchEvent( new Event( 'change', { bubbles: true } ) );" ) );
+	$sseo_admin_css = (string) file_get_contents( SIMPLE_SEO_DIR . 'assets/css/admin.css' );
+	sseo_check( 'the hidden card stays hidden', (bool) preg_match( '/\.simple-seo-share-facebook\[hidden\],\s*\.simple-seo-share-x\[hidden\]\s*\{\s*display: none;/', $sseo_admin_css ) );
+
+	null === $sseo_sh_special ? delete_option( Simple_SEO_Special::OPTION ) : update_option( Simple_SEO_Special::OPTION, $sseo_sh_special );
+	Simple_SEO_Settings::flush();
+	wp_set_current_user( $sseo_u['administrator'] );
+
+	// ------------------------------------------------------------------------------------------
 	sseo_section( 'Page text' );
 
 	$sseo_pt_post                = wp_insert_post( array( 'post_title' => 'Page text', 'post_status' => 'publish', 'post_content' => 'Saved text of the post.' ) );
@@ -2907,6 +3026,8 @@ try {
 				$sseo_sn     = Simple_SEO_Snippet::data( 'post', get_post( $sseo_id ) );
 				$sseo_want   = ( $sseo_code === $sseo_codes[0] ? 'Locked ' : 'Other locked ' ) . 'Post ' . $sseo_code;
 				sseo_check( "admin in {$sseo_admin}: the preview of a post in {$sseo_code} takes that language's templates", $sseo_want === $sseo_sn['title'] && ( $sseo_code === $sseo_codes[0] ? 'Locked {title}' : 'Other locked {title}' ) === $sseo_sn['templates']['title'], $sseo_sn['title'] );
+				$sseo_sh = Simple_SEO_Share::data( 'post', get_post( $sseo_id ) );
+				sseo_check( "admin in {$sseo_admin}: the shared link of a post in {$sseo_code} has that language's title", $sseo_want === $sseo_sh['title'], $sseo_sh['title'] );
 				// The default language here is Ukrainian: its month names are Cyrillic, English ones are not.
 				sseo_check( "admin in {$sseo_admin}: the date of a post in {$sseo_code} in that language, and the locale back afterwards", ( $sseo_code === $sseo_codes[0] ) === (bool) preg_match( '/\p{Cyrillic}/u', $sseo_sn['values']['date'] ) && $sseo_locale === determine_locale(), array( $sseo_sn['values']['date'], $sseo_locale, determine_locale() ) );
 			}

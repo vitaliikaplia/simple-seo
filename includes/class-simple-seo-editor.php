@@ -144,6 +144,9 @@ final class Simple_SEO_Editor {
 			} elseif ( 'analysis' === $group ) {
 				// The checks of the content, under the keyphrases they look for.
 				$html .= Simple_SEO_Analysis::render( $post );
+			} elseif ( 'social' === $group ) {
+				// How a shared link looks, above the fields that make it.
+				$html = Simple_SEO_Share::render( 'post', $post ) . $html;
 			}
 			$heading = '' === $group ? __( 'Search appearance', 'simple-seo' ) : Simple_SEO_Fields::group_heading( (string) $group );
 			$id      = self::section_id( (string) $group );
@@ -259,6 +262,9 @@ final class Simple_SEO_Editor {
 				$heading = Simple_SEO_Fields::group_heading( $group );
 				if ( '' !== $heading ) {
 					printf( '<tr class="form-field"><th scope="row" colspan="2"><h3 style="margin:.5em 0 0">%s</h3></th></tr>', esc_html( $heading ) );
+				}
+				if ( 'social' === $group ) {
+					echo '<tr class="form-field simple-seo-share-row"><td colspan="2" style="padding-left:0">' . Simple_SEO_Share::render( 'term', $term ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
 				}
 			}
 			printf( '<tr class="form-field"><th scope="row"><label for="%s">%s</label></th><td>', esc_attr( self::input_id( $key ) ), esc_html( (string) $field['label'] ) );

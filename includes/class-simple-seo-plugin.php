@@ -63,6 +63,7 @@ final class Simple_SEO_Plugin {
 			require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-admin.php';
 			require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-editor.php';
 			require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-snippet.php';
+			require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-share.php';
 			self::load_import();
 
 			Simple_SEO_Admin::init();

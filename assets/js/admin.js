@@ -57,7 +57,9 @@
 
 		if ( remove ) {
 			input.value = '';
+			input.removeAttribute( 'data-simple-seo-image' );
 			show( '' );
+			input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 			return true;
 		}
 		if ( ! window.wp || ! window.wp.media ) {
@@ -74,8 +76,12 @@
 			} );
 			frame.on( 'select', function () {
 				var chosen = frame.state().get( 'selection' ).first().toJSON();
+				var sizes  = chosen.sizes || {};
 				input.value = chosen.id;
-				show( chosen.sizes && chosen.sizes.thumbnail ? chosen.sizes.thumbnail.url : chosen.url );
+				// The card of a shared link (Simple_SEO_Share) shows it large, with its full size.
+				input.setAttribute( 'data-simple-seo-image', JSON.stringify( { url: ( sizes.large || sizes.full || chosen ).url, width: chosen.width || 0, height: chosen.height || 0 } ) );
+				show( sizes.thumbnail ? sizes.thumbnail.url : chosen.url );
+				input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 			} );
 			box.simpleSeoFrame = frame;
 		}
@@ -390,6 +396,9 @@
 	// Fewer characters than this leave room for words that would help the page.
 	var SHORT = { title: 30, description: 70 };
 
+	// Smaller than this, the networks may show a shared image small (Simple_SEO_Share::SMALL).
+	var SHARE_SMALL = [ 600, 315 ];
+
 	var canvas = null;
 
 	// What the search result preview shows now: the content analysis checks the same title and description.
@@ -605,6 +614,230 @@
 		state.elements.notes.textContent = '';
 		state.elements.notes.appendChild( snippetNote( data, 'title', texts.title, title.cut ) );
 		state.elements.notes.appendChild( snippetNote( data, 'description', texts.description, description.cut ) );
+
+		var now = {
+			values: values,
+			separator: data.separator,
+			texts: texts,
+			pageTitle: plain( source.title ),
+			changed: changed || source.seoTitle !== initial.seoTitle || source.seoDescription !== initial.seoDescription
+		};
+		shares.forEach( function ( share ) {
+			renderShare( share, now );
+		} );
+	}
+
+	/*
+	 * How a shared link looks on Facebook and on X (Simple_SEO_Share), redone with the search result
+	 * preview from its values: the fields for social networks, else the SEO title and description;
+	 * the image of the field, else the featured image, else the one of the kind of page or the
+	 * default one. Until something changes it shows what PHP printed (the filter of the image too).
+	 */
+	var shares = [];
+	var redraw = function () {};
+
+	function shareImage( info ) {
+		return info && info.url ? { url: String( info.url ), width: parseInt( info.width, 10 ) || 0, height: parseInt( info.height, 10 ) || 0 } : null;
+	}
+
+	/** The image of the field: as saved, or as just chosen in the media library. */
+	function ownImageNow( data ) {
+		var input = document.getElementById( 'simple-seo-field-og_image' );
+		var id    = input ? parseInt( input.value, 10 ) || 0 : data.own.image;
+		if ( id === data.own.image ) {
+			return { id: id, info: data.ownImage };
+		}
+		var chosen = null;
+		try {
+			chosen = JSON.parse( input.getAttribute( 'data-simple-seo-image' ) || 'null' );
+		} catch ( error ) {
+			chosen = null;
+		}
+
+		return { id: id, info: shareImage( chosen ) };
+	}
+
+	/** The featured image: in the store of the block editor, or in the box of the classic one. */
+	function featuredImageNow( data ) {
+		var block = 'term' === data.kind ? null : blockEditor();
+		var id;
+		if ( block ) {
+			id = parseInt( block.getEditedPostAttribute( 'featured_media' ), 10 ) || 0;
+			if ( id === data.featured ) {
+				return { id: id, info: data.featuredImage };
+			}
+			var core  = window.wp.data.select( 'core' );
+			var media = id && core && 'function' === typeof core.getMedia ? core.getMedia( id ) : null;
+			if ( id && ! media ) {
+				// Asked for; the store announces it once it comes.
+				return { id: id, info: null, loading: true };
+			}
+			var details = ( media && media.media_details ) || {};
+			var shown   = ( details.sizes && ( details.sizes.large || details.sizes.full ) ) || {};
+
+			return { id: id, info: media ? shareImage( { url: shown.source_url || media.source_url, width: details.width, height: details.height } ) : null };
+		}
+
+		var input = document.getElementById( '_thumbnail_id' );
+		if ( ! input ) {
+			return { id: data.featured, info: data.featuredImage };
+		}
+		id = Math.max( 0, parseInt( input.value, 10 ) || 0 );
+		if ( id === data.featured ) {
+			return { id: id, info: data.featuredImage };
+		}
+		// The media library knows the image just chosen, with its size; else the picture in the box.
+		var model  = id && window.wp && window.wp.media && 'function' === typeof window.wp.media.attachment ? window.wp.media.attachment( id ) : null;
+		var chosen = model && model.get( 'url' ) ? model.attributes : null;
+		if ( chosen ) {
+			var sizes = chosen.sizes || {};
+
+			return { id: id, info: shareImage( { url: ( sizes.large || sizes.full || chosen ).url, width: chosen.width, height: chosen.height } ) };
+		}
+		var image = document.querySelector( '#postimagediv img' );
+
+		return { id: id, info: id && image ? shareImage( { url: image.currentSrc || image.src } ) : null };
+	}
+
+	/** A number as the admin's language writes it, as PHP does: 1 600 in Ukrainian, 1,600 in English. */
+	function shareNumber( value ) {
+		try {
+			return value.toLocaleString( document.documentElement.lang || undefined );
+		} catch ( error ) {
+			return String( value );
+		}
+	}
+
+	function shareNote( data, from, image ) {
+		var note = document.createElement( 'span' );
+		if ( ! image || '' === from ) {
+			note.className   = 'is-warning';
+			note.textContent = data.l10n.none;
+			return note;
+		}
+		var text = data.l10n[ from ] || '';
+		if ( image.width && image.height ) {
+			var small = image.width < SHARE_SMALL[ 0 ] || image.height < SHARE_SMALL[ 1 ];
+			var size  = ( small ? data.l10n.small : data.l10n.size ).replace( '%1$s', shareNumber( image.width ) ).replace( '%2$s', shareNumber( image.height ) );
+			text += ' ' + size;
+			if ( small ) {
+				note.className = 'is-warning';
+			}
+		}
+		note.textContent = text;
+
+		return note;
+	}
+
+	function renderShare( share, now ) {
+		var data     = share.data;
+		var form     = { title: fieldValue( 'simple-seo-field-og_title' ), description: fieldValue( 'simple-seo-field-og_description' ) };
+		var own      = ownImageNow( data );
+		var featured = featuredImageNow( data );
+		var initial  = share.initial;
+		var changed  = now.changed || form.title !== initial.title || form.description !== initial.description || own.id !== initial.own || featured.id !== initial.featured;
+
+		// Nothing changed: what PHP printed, the image a theme or a plugin chose included.
+		var title       = data.title;
+		var description = data.description;
+		var image       = data.image;
+		var from        = data.from;
+		if ( changed ) {
+			var ownTitle       = null !== form.title ? form.title : data.own.title;
+			var ownDescription = null !== form.description ? form.description : data.own.description;
+			title       = '' !== ownTitle.trim() ? fillTemplate( ownTitle, now.values, now.separator ) : now.texts.title;
+			description = '' !== ownDescription.trim() ? fillTemplate( ownDescription, now.values, now.separator ) : now.texts.description;
+
+			if ( own.id ) {
+				image = own.info;
+				from  = 'own';
+			} else if ( featured.id && ! data.protected ) {
+				// A featured image still asked for: the last one shown stays till it comes.
+				image = featured.loading ? share.image : featured.info;
+				from  = featured.loading ? share.from : 'featured';
+			} else {
+				image = data.fallback;
+				from  = data.fallbackFrom;
+			}
+		}
+		share.image = image;
+		share.from  = image ? from : '';
+		// Without a title of ours the networks take the page's own.
+		title = title || now.pageTitle;
+
+		Array.prototype.forEach.call( share.root.querySelectorAll( '[data-simple-seo-part]' ), function ( part ) {
+			var which = part.getAttribute( 'data-simple-seo-part' );
+			if ( 'image' === which ) {
+				if ( image && part.getAttribute( 'src' ) !== image.url ) {
+					part.setAttribute( 'src', image.url );
+				}
+			} else if ( 'title' === which ) {
+				part.textContent = title;
+			} else if ( 'description' === which ) {
+				part.textContent = description;
+			} else if ( 'from' === which ) {
+				part.textContent = data.l10n.from.replace( '%s', data.domain );
+			}
+		} );
+		share.root.classList.toggle( 'has-image', !! image );
+		share.notes.textContent = '';
+		share.notes.appendChild( shareNote( data, share.from, image ) );
+	}
+
+	function initShare( root ) {
+		var data;
+		try {
+			data = JSON.parse( root.getAttribute( 'data-simple-seo-share' ) );
+		} catch ( error ) {
+			return;
+		}
+		data.kind = root.closest( '.simple-seo-share-row' ) ? 'term' : 'post';
+
+		var share = { root: root, data: data, image: data.image, from: data.from, notes: root.querySelector( '.simple-seo-share-notes' ) };
+		share.initial = {
+			title: fieldValue( 'simple-seo-field-og_title' ),
+			description: fieldValue( 'simple-seo-field-og_description' ),
+			own: ownImageNow( data ).id,
+			featured: featuredImageNow( data ).id
+		};
+		shares.push( share );
+
+		var views = root.querySelector( '.simple-seo-snippet-views' );
+		views.hidden = false;
+		views.addEventListener( 'click', function ( event ) {
+			var button = event.target.closest( '[data-simple-seo-network]' );
+			if ( ! button ) {
+				return;
+			}
+			var network = button.getAttribute( 'data-simple-seo-network' );
+			Array.prototype.forEach.call( views.querySelectorAll( 'button' ), function ( other ) {
+				other.setAttribute( 'aria-pressed', String( other === button ) );
+			} );
+			root.querySelector( '.simple-seo-share-facebook' ).hidden = 'facebook' !== network;
+			root.querySelector( '.simple-seo-share-x' ).hidden        = 'x' !== network;
+		} );
+
+		// The featured image: the block editor keeps it in its store, the classic one rewrites its box.
+		if ( 'post' === data.kind && window.wp && window.wp.data && 'function' === typeof window.wp.data.subscribe ) {
+			var last = '';
+			window.wp.data.subscribe( function () {
+				if ( ! blockEditor() ) {
+					return;
+				}
+				var image = featuredImageNow( data );
+				var now   = JSON.stringify( [ image.id, image.info ? image.info.url : '', !! image.loading ] );
+				if ( now !== last ) {
+					last = now;
+					redraw();
+				}
+			} );
+		}
+		var box = document.getElementById( 'postimagediv' );
+		if ( box && window.MutationObserver ) {
+			new MutationObserver( function () {
+				redraw();
+			} ).observe( box, { childList: true, subtree: true, attributes: true, attributeFilter: [ 'value', 'src' ] } );
+		}
 	}
 
 	function initSnippet( root ) {
@@ -682,9 +915,12 @@
 			} );
 		}
 
+		redraw = schedule;
 		renderSnippet( state );
 	}
 
+	// The cards of shared links first: the search result preview hands them its values as it draws.
+	Array.prototype.forEach.call( document.querySelectorAll( '[data-simple-seo-share]' ), initShare );
 	Array.prototype.forEach.call( document.querySelectorAll( '[data-simple-seo-snippet]' ), initSnippet );
 
 	/*
