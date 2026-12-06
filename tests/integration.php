@@ -10386,7 +10386,7 @@ MD === $sseo_val,
 	sseo_section( 'WP-CLI' );
 
 	$sseo_vals = array();
-	foreach ( array( 'fields', 'analyze', 'import', 'cleanup', 'post get', 'post update', 'term get', 'term update', 'indexnow status', 'indexnow submit', 'indexnow send' ) as $sseo_name ) {
+	foreach ( array( 'fields', 'analyze', 'import', 'cleanup', 'post get', 'post update', 'term get', 'term update', 'indexnow status', 'indexnow submit', 'indexnow send', 'settings export', 'settings import' ) as $sseo_name ) {
 		$sseo_vals[ $sseo_name ] = is_array( WP_CLI::get_runner()->find_command_to_run( array_merge( array( 'simple-seo' ), explode( ' ', $sseo_name ) ) ) );
 	}
 	sseo_check( 'the commands of wp simple-seo', ! in_array( false, $sseo_vals, true ), $sseo_vals );
@@ -16623,12 +16623,678 @@ MD === $sseo_val,
 	Simple_SEO_Context::reset();
 
 	// ------------------------------------------------------------------------------------------
+	sseo_section( 'Settings file' );
+
+	// Every row as stored, with its language copies: the section puts them back at its end.
+	$sseo_tr_kept = array();
+	foreach ( array_keys( Simple_SEO_Settings::registered() ) as $sseo_name ) {
+		foreach ( Simple_SEO_WP_Loc::codes() as $sseo_code ) {
+			$sseo_tr_kept[ Simple_SEO_Import_Source::language_row_name( $sseo_name, $sseo_code ) ] = Simple_SEO_Import_Source::option( Simple_SEO_Import_Source::language_row_name( $sseo_name, $sseo_code ) );
+		}
+	}
+	$sseo_tr_file = static function ( $data ): string {
+		$path = trailingslashit( get_temp_dir() ) . 'sseo-settings-' . wp_generate_password( 8, false ) . '.json';
+		file_put_contents( $path, is_string( $data ) ? $data : wp_json_encode( $data ) );
+
+		return $path;
+	};
+	$sseo_tr_files = array();
+	// A row as given, past its sanitizer: what another version or a hand left in the database.
+	$sseo_tr_put = static function ( string $name, $value ): void {
+		$filters = $GLOBALS['wp_filter'][ "sanitize_option_{$name}" ] ?? null;
+		unset( $GLOBALS['wp_filter'][ "sanitize_option_{$name}" ] );
+		update_option( $name, $value );
+		if ( null !== $filters ) {
+			$GLOBALS['wp_filter'][ "sanitize_option_{$name}" ] = $filters;
+		}
+		Simple_SEO_Settings::flush();
+	};
+	$sseo_tr_sorted = static function ( array $value ): array {
+		ksort( $value );
+
+		return $value;
+	};
+	// A saved login of DataForSEO or Google Ads asks the service for the balance: not from here.
+	$sseo_tr_http = static fn(): WP_Error => new WP_Error( 'sseo_offline', 'Offline' );
+	add_filter( 'pre_http_request', $sseo_tr_http, 10 );
+	$sseo_tr_admin = get_userdata( $sseo_u['administrator'] );
+	// What a run broken off midway left: its images would be found first.
+	foreach ( $GLOBALS['wpdb']->get_col( "SELECT post_id FROM {$GLOBALS['wpdb']->postmeta} WHERE meta_key = '_wp_attached_file' AND meta_value IN ( 'sseo-dup.jpg', 'sseo-fake.jpg' )" ) as $sseo_tr_left ) {
+		wp_delete_post( (int) $sseo_tr_left, true );
+	}
+	$sseo_tr_dup   = array(
+		(int) wp_insert_attachment( array( 'post_title' => 'Dup one', 'post_mime_type' => 'image/jpeg', 'post_status' => 'inherit' ), 'sseo-dup.jpg' ),
+		(int) wp_insert_attachment( array( 'post_title' => 'Dup two', 'post_mime_type' => 'image/jpeg', 'post_status' => 'inherit' ), 'sseo-dup.jpg' ),
+	);
+	// A post that is no attachment, with the meta of one.
+	$sseo_tr_fake = (int) wp_insert_post( array( 'post_title' => 'Not an image', 'post_status' => 'draft' ) );
+	update_post_meta( $sseo_tr_fake, '_wp_attached_file', 'sseo-fake.jpg' );
+
+	// This site's accounts of services, and settings that point at its images and users.
+	$sseo_tr_put(
+		Simple_SEO_Keywords::OPTION,
+		array(
+			'volumes'       => 'dataforseo',
+			'dfs_login'     => 'mine@example.com',
+			'dfs_secret'    => 'MINE-SECRET',
+			'gads_customer' => '1234567890',
+			'gads_login'    => '0987654321',
+			'gads_key'      => array( 'email' => 'bot@mine.iam.gserviceaccount.com', 'secret' => 'MINE-KEY' ),
+			'trends'        => false,
+		)
+	);
+	$sseo_tr_put( Simple_SEO_IndexNow::OPTION, array( 'enabled' => true, 'key' => 'mine-key-1234' ) );
+	$sseo_tr_put( Simple_SEO_Search_Console::OPTION, array( 'property' => 'sc-domain:mine.example' ) );
+	$sseo_tr_put( Simple_SEO_Social::OPTION, array( 'default_image' => $sseo_p['att'] ) );
+	$sseo_tr_put( Simple_SEO_Schema::OPTION, array( 'logo' => $sseo_p['att_loose'], 'person' => $sseo_u['administrator'], 'represents' => 'person' ) );
+	$sseo_tr_put( Simple_SEO_Schema::NAMES, array( 'site_name' => 'Сайт "Мій" / тест' ) );
+	$sseo_tr_put( Simple_SEO_Special::OPTION, array( 'home' => array( 'title' => 'Home {sep} {site}', 'image' => $sseo_p['att'] ) ) );
+
+	$sseo_tr        = Simple_SEO_Transfer::export();
+	$sseo_tr_before = array();
+	foreach ( array_keys( Simple_SEO_Transfer::rows() ) as $sseo_name ) {
+		$sseo_tr_before[ $sseo_name ] = Simple_SEO_Settings::get( $sseo_name );
+	}
+	sseo_check(
+		'export: what the file is, the version, the site, when, the languages (none without wp-loc)',
+		array( 'format', 'version', 'site', 'exported', 'languages', 'settings', 'translations', 'media', 'users' ) === array_keys( $sseo_tr )
+			&& Simple_SEO_Transfer::FORMAT === $sseo_tr['format'] && SIMPLE_SEO_VERSION === $sseo_tr['version'] && home_url( '/' ) === $sseo_tr['site']
+			&& abs( time() - (int) strtotime( $sseo_tr['exported'] ) ) < 60 && str_ends_with( $sseo_tr['exported'], '+00:00' )
+			&& array_values( array_filter( Simple_SEO_WP_Loc::codes() ) ) === $sseo_tr['languages'],
+		array_diff_key( $sseo_tr, array_flip( array( 'settings', 'translations' ) ) )
+	);
+	$sseo_vals = array_keys( Simple_SEO_Settings::registered() );
+	sseo_check(
+		'export: every row as stored, but that of Search Console',
+		array_values( array_diff( $sseo_vals, array( Simple_SEO_Search_Console::OPTION ) ) ) === array_keys( $sseo_tr['settings'] )
+			&& Simple_SEO_Import_Source::option( Simple_SEO_Special::OPTION ) === $sseo_tr['settings'][ Simple_SEO_Special::OPTION ]
+			&& Simple_SEO_Import_Source::option( Simple_SEO_Schema::NAMES ) === $sseo_tr['settings'][ Simple_SEO_Schema::NAMES ],
+		array_keys( $sseo_tr['settings'] )
+	);
+	$sseo_vals = array( $sseo_tr['settings'][ Simple_SEO_Keywords::OPTION ], $sseo_tr['settings'][ Simple_SEO_IndexNow::OPTION ] );
+	sseo_check(
+		'export: the accounts of DataForSEO and Google Ads and the IndexNow key stay out, the rest of their rows is in',
+		array() === array_intersect_key( $sseo_vals[0], array_flip( array( 'dfs_login', 'dfs_secret', 'gads_customer', 'gads_login', 'gads_key' ) ) )
+			&& 'dataforseo' === $sseo_vals[0]['volumes'] && false === $sseo_vals[0]['trends']
+			&& array( 'enabled' => true ) === $sseo_vals[1],
+		$sseo_vals
+	);
+	sseo_check(
+		'export: the files of the images and the logins of the users the rows name',
+		array(
+			$sseo_p['att']       => 'sseo-image.jpg',
+			$sseo_p['att_loose'] => 'sseo-loose.jpg',
+		) == $sseo_tr['media'] && array( $sseo_u['administrator'] => $sseo_tr_admin->user_login ) === $sseo_tr['users'], // phpcs:ignore Universal.Operators.StrictComparisons -- the order of the keys is not the point.
+		array( $sseo_tr['media'], $sseo_tr['users'] )
+	);
+	$sseo_tr_put( Simple_SEO_Schema::OPTION, array( 'logo' => 999999, 'person' => 999999 ) );
+	$sseo_tr_put( Simple_SEO_Social::OPTION, array( 'default_image' => $sseo_tr_fake ) );
+	$sseo_vals = Simple_SEO_Transfer::export();
+	sseo_check( 'export: no file for an image that is gone, no login for a user who is gone', array( $sseo_tr_fake => 'sseo-fake.jpg', $sseo_p['att'] => 'sseo-image.jpg' ) == $sseo_vals['media'] && array() === $sseo_vals['users'], array( $sseo_vals['media'], $sseo_vals['users'] ) ); // phpcs:ignore Universal.Operators.StrictComparisons -- the order of the keys is not the point.
+
+	delete_option( Simple_SEO_Llms::TEXT );
+	$sseo_vals = Simple_SEO_Transfer::export()['settings'];
+	add_option( Simple_SEO_Llms::TEXT, array(), '', false );
+	sseo_check( 'export: a row not there is an empty one', array() === $sseo_vals[ Simple_SEO_Llms::TEXT ], $sseo_vals[ Simple_SEO_Llms::TEXT ] ?? 'none' );
+
+	$sseo_vals = Simple_SEO_Transfer::json();
+	sseo_check(
+		'the file: JSON of the export, readable (its own lines, no escaped slashes or letters)',
+		Simple_SEO_Transfer::export()['settings'] === json_decode( $sseo_vals, true )['settings'] && str_contains( $sseo_vals, "\n    \"format\": \"simple-seo-settings\",\n" )
+			&& str_contains( $sseo_vals, '"site_name": "Сайт \"Мій\" / тест"' ) && str_contains( $sseo_vals, '"site": "' . home_url( '/' ) . '"' ),
+		substr( $sseo_vals, 0, 300 )
+	);
+	sseo_check( 'the name of the file: the site and the day', 'simple-seo-' . wp_parse_url( home_url(), PHP_URL_HOST ) . '-' . wp_date( 'Y-m-d' ) . '.json' === Simple_SEO_Transfer::file_name(), Simple_SEO_Transfer::file_name() );
+
+	// Another site's settings: the import takes them; this site's accounts and the rows the file has
+	// not stay.
+	$sseo_tr_put( Simple_SEO_Cleanup::OPTION, array( 'generator' => false ) );
+	$sseo_tr_put( Simple_SEO_Titles::OPTION, array( 'separator' => '|' ) );
+	$sseo_tr_titles = Simple_SEO_Settings::get( Simple_SEO_Titles::OPTION );
+	$sseo_tr_gsc    = Simple_SEO_Import_Source::option( Simple_SEO_Search_Console::OPTION );
+	$sseo_tr_theirs = array(
+		'format'    => Simple_SEO_Transfer::FORMAT,
+		'version'   => '9.9.9',
+		'site'      => 'https://other.example/',
+		'languages' => array(),
+		'settings'  => array(
+			Simple_SEO_Keywords::OPTION       => array(
+				'volumes'      => 'google_ads',
+				'dfs_login'    => 'theirs@example.com',
+				'dfs_secret'   => 'THEIR-SECRET',
+				'dfs_password' => 'their-password',
+				'gads_json'    => '{"type":"service_account"}',
+				'gads_forget'  => '1',
+				'dfs_forget'   => '1',
+				'trends'       => true,
+			),
+			Simple_SEO_IndexNow::OPTION       => array( 'enabled' => false, 'key' => 'their-key-1234', 'new_key' => '1' ),
+			Simple_SEO_Search_Console::OPTION => array( 'property' => 'sc-domain:their.example' ),
+			Simple_SEO_Social::OPTION         => array( 'default_image' => 777001 ),
+			Simple_SEO_Schema::OPTION         => array( 'logo' => $sseo_p['att_loose'], 'person' => 777003, 'represents' => 'person' ),
+			Simple_SEO_Special::OPTION        => array(
+				'home'     => array( 'title' => 'Their home', 'image' => $sseo_p['att'] ),
+				'password' => array( 'image' => 777004 ),
+			),
+			// Partly saved: the defaults stand for the rest, not what this site had.
+			Simple_SEO_Cleanup::OPTION        => array( 'shortlink' => false ),
+			Simple_SEO_Sitemaps::OPTION       => 'broken',
+		),
+		'media'     => array(
+			777001             => 'sseo-loose.jpg',
+			$sseo_p['att_loose'] => 'sseo-image.jpg',
+			$sseo_p['att']       => 'sseo-gone.jpg',
+			777004             => 'sseo-dup.jpg',
+		),
+		'users'     => array( 777003 => $sseo_tr_admin->user_login ),
+	);
+	$sseo_tr_report = Simple_SEO_Transfer::import( $sseo_tr_theirs );
+	$sseo_vals      = array(
+		'keywords' => $sseo_tr_sorted( array_intersect_key( Simple_SEO_Settings::get( Simple_SEO_Keywords::OPTION ), array_flip( array( 'volumes', 'dfs_login', 'dfs_secret', 'gads_customer', 'gads_login', 'gads_key', 'trends' ) ) ) ),
+		'indexnow' => Simple_SEO_Settings::get( Simple_SEO_IndexNow::OPTION ),
+		'gsc'      => Simple_SEO_Import_Source::option( Simple_SEO_Search_Console::OPTION ) === $sseo_tr_gsc,
+	);
+	sseo_check(
+		"import: this site's accounts of DataForSEO and Google Ads and its IndexNow key stay, whatever the file says; the row of Search Console is not touched",
+		array(
+			'keywords' => $sseo_tr_sorted(
+				array(
+					'volumes'       => 'google_ads',
+					'dfs_login'     => 'mine@example.com',
+					'dfs_secret'    => 'MINE-SECRET',
+					'trends'        => true,
+					'gads_customer' => '1234567890',
+					'gads_login'    => '0987654321',
+					'gads_key'      => array( 'email' => 'bot@mine.iam.gserviceaccount.com', 'secret' => 'MINE-KEY' ),
+				)
+			),
+			'indexnow' => array( 'enabled' => false, 'key' => 'mine-key-1234' ),
+			'gsc'      => true,
+		) === $sseo_vals,
+		$sseo_vals
+	);
+	$sseo_vals = array(
+		Simple_SEO_Settings::value( Simple_SEO_Social::OPTION, 'default_image' ),
+		Simple_SEO_Settings::value( Simple_SEO_Schema::OPTION, 'logo' ),
+		Simple_SEO_Settings::value( Simple_SEO_Schema::OPTION, 'person' ),
+		Simple_SEO_Settings::get( Simple_SEO_Special::OPTION ),
+	);
+	sseo_check(
+		'import: an image is found by its file (the same ID only with the same file; of two with one file the first; an attachment only), a user by the login; one not found stays empty',
+		array(
+			$sseo_p['att_loose'],
+			$sseo_p['att'],
+			$sseo_u['administrator'],
+			array(
+				'home'     => array( 'title' => 'Their home' ),
+				'password' => array( 'image' => $sseo_tr_dup[0] ),
+			),
+		) === $sseo_vals,
+		$sseo_vals
+	);
+	sseo_check(
+		'import: the report names the site, the version, the rows, the images and users not found',
+		array(
+			'site'      => 'https://other.example/',
+			'version'   => '9.9.9',
+			'rows'      => 7,
+			'languages' => array(),
+			'missing'   => array(),
+			'images'    => array( 'sseo-gone.jpg' ),
+			'users'     => array(),
+		) === $sseo_tr_report,
+		$sseo_tr_report
+	);
+	$sseo_vals = array( Simple_SEO_Settings::get( Simple_SEO_Cleanup::OPTION ), Simple_SEO_Settings::get( Simple_SEO_Sitemaps::OPTION ), Simple_SEO_Settings::get( Simple_SEO_Titles::OPTION ) );
+	sseo_check(
+		'import: a row is saved over its defaults, as its tab would save it (a broken one as the defaults); a row the file has not stays',
+		true === $sseo_vals[0]['generator'] && false === $sseo_vals[0]['shortlink'] && Simple_SEO_Cleanup::defaults()['rsd'] === $sseo_vals[0]['rsd']
+			&& array( 'enabled' => true, 'news' => false ) === $sseo_vals[1] && $sseo_tr_titles === $sseo_vals[2] && '|' === $sseo_vals[2]['separator'],
+		$sseo_vals
+	);
+
+	$sseo_tr_report = Simple_SEO_Transfer::import(
+		array(
+			'format'   => Simple_SEO_Transfer::FORMAT,
+			'settings' => array(
+				Simple_SEO_Social::OPTION  => array( 'default_image' => $sseo_tr_fake ),
+				Simple_SEO_Schema::OPTION  => array( 'logo' => 777006, 'person' => 777009 ),
+				Simple_SEO_Special::OPTION => array(
+					'home'     => array( 'image' => 777008 ),
+					'password' => array( 'image' => 777007 ),
+				),
+			),
+			'media'    => array(
+				$sseo_tr_fake => 'sseo-fake.jpg',
+				777006        => '',
+				777008        => 'sseo-fake.jpg',
+			),
+			'users'    => array( 777009 => 'sseo-nobody' ),
+		)
+	);
+	$sseo_vals      = array( Simple_SEO_Settings::value( Simple_SEO_Social::OPTION, 'default_image' ), Simple_SEO_Settings::value( Simple_SEO_Schema::OPTION, 'logo' ), Simple_SEO_Settings::value( Simple_SEO_Schema::OPTION, 'person' ), Simple_SEO_Settings::get( Simple_SEO_Special::OPTION ), $sseo_tr_report['images'], $sseo_tr_report['users'], $sseo_tr_report['site'], $sseo_tr_report['version'] );
+	sseo_check(
+		'import: a post that is no attachment is no image, even under its own ID, and is reported once; an image the file names no file for stays empty, unreported; a login not here is reported',
+		array( 0, 0, 0, array(), array( 'sseo-fake.jpg' ), array( 'sseo-nobody' ), '', '' ) === $sseo_vals,
+		$sseo_vals
+	);
+
+	$sseo_tr_report = Simple_SEO_Transfer::import(
+		array(
+			'format'   => Simple_SEO_Transfer::FORMAT,
+			'settings' => array( Simple_SEO_Schema::OPTION => array( 'person' => 777011, 'represents' => 'person' ) ),
+			'users'    => array( 777012 => 'sseo-other' ),
+		)
+	);
+	$sseo_vals      = array( Simple_SEO_Settings::value( Simple_SEO_Schema::OPTION, 'person' ), $sseo_tr_report['users'] );
+	sseo_check( 'import: a user the file names no login for is none, unreported', array( 0, array() ) === $sseo_vals, $sseo_vals );
+
+	// The same site back: what it had.
+	wp_set_option_autoload_values( array( Simple_SEO_Special::OPTION => false, Simple_SEO_Llms::TEXT => true ) );
+	$sseo_tr_report = Simple_SEO_Transfer::import( $sseo_tr );
+	$sseo_vals      = $GLOBALS['wpdb']->get_results( $GLOBALS['wpdb']->prepare( "SELECT option_name, autoload FROM {$GLOBALS['wpdb']->options} WHERE option_name IN (%s, %s) ORDER BY option_name", Simple_SEO_Llms::TEXT, Simple_SEO_Special::OPTION ), ARRAY_A );
+	sseo_check(
+		'import: a row kept per language is written anew with the autoload it is registered with',
+		array( Simple_SEO_Llms::TEXT, Simple_SEO_Special::OPTION ) === array_column( $sseo_vals, 'option_name' ) && in_array( $sseo_vals[0]['autoload'], array( 'no', 'off' ), true ) && in_array( $sseo_vals[1]['autoload'], array( 'yes', 'on' ), true ),
+		$sseo_vals
+	);
+	$sseo_tr_after  = array();
+	foreach ( $sseo_tr_before as $sseo_name => $sseo_value ) {
+		if ( Simple_SEO_Settings::sanitize( $sseo_name, $sseo_value ) !== Simple_SEO_Settings::get( $sseo_name ) ) {
+			$sseo_tr_after[ $sseo_name ] = array( Simple_SEO_Settings::sanitize( $sseo_name, $sseo_value ), Simple_SEO_Settings::get( $sseo_name ) );
+		}
+	}
+	sseo_check( 'import of its own file: every row as it was', array() === $sseo_tr_after, $sseo_tr_after );
+	$sseo_tr_back = Simple_SEO_Settings::get( Simple_SEO_Titles::OPTION );
+	$sseo_vals    = array(
+		Simple_SEO_Settings::value( Simple_SEO_Social::OPTION, 'default_image' ),
+		Simple_SEO_Settings::value( Simple_SEO_Schema::OPTION, 'logo' ),
+		Simple_SEO_Settings::value( Simple_SEO_Schema::OPTION, 'person' ),
+		Simple_SEO_Settings::get( Simple_SEO_Special::OPTION ),
+		Simple_SEO_Settings::value( Simple_SEO_Schema::NAMES, 'site_name' ),
+		Simple_SEO_Settings::value( Simple_SEO_Keywords::OPTION, 'volumes' ),
+		Simple_SEO_Settings::value( Simple_SEO_Keywords::OPTION, 'dfs_login' ),
+		Simple_SEO_Settings::value( Simple_SEO_Cleanup::OPTION, 'generator' ),
+		$sseo_tr_report['rows'],
+	);
+	sseo_check(
+		'import of its own file: the site has its settings again, every row the file has',
+		array(
+			$sseo_p['att'],
+			$sseo_p['att_loose'],
+			$sseo_u['administrator'],
+			array( 'home' => array( 'title' => 'Home {sep} {site}', 'image' => $sseo_p['att'] ) ),
+			'Сайт "Мій" / тест',
+			'dataforseo',
+			'mine@example.com',
+			$sseo_tr_before[ Simple_SEO_Cleanup::OPTION ]['generator'],
+			count( $sseo_tr['settings'] ),
+		) === $sseo_vals,
+		$sseo_vals
+	);
+
+	// Not a settings file: nothing changes.
+	$sseo_tr_put( Simple_SEO_Titles::OPTION, array( 'separator' => '~' ) );
+	$sseo_vals = array();
+	foreach ( array(
+		'text'      => 'x',
+		'format'    => array( 'format' => 'other', 'settings' => array( Simple_SEO_Titles::OPTION => array( 'separator' => '-' ) ) ),
+		'settings'  => array( 'format' => Simple_SEO_Transfer::FORMAT, Simple_SEO_Titles::OPTION => array( 'separator' => '-' ) ),
+		'not a row' => array( 'format' => Simple_SEO_Transfer::FORMAT, 'settings' => 'x' ),
+	) as $sseo_name => $sseo_value ) {
+		$sseo_result             = Simple_SEO_Transfer::import( $sseo_value );
+		$sseo_vals[ $sseo_name ] = is_wp_error( $sseo_result ) ? $sseo_result->get_error_code() . ': ' . $sseo_result->get_error_message() : $sseo_result;
+	}
+	$sseo_vals['null'] = is_wp_error( Simple_SEO_Transfer::import( null ) );
+	sseo_check(
+		'import: not a settings file of Simple SEO (another format, no settings) is refused, nothing changed',
+		array(
+			'text'      => 'simple_seo_format: This is not a settings file of Simple SEO: nothing was changed.',
+			'format'    => 'simple_seo_format: This is not a settings file of Simple SEO: nothing was changed.',
+			'settings'  => 'simple_seo_format: This is not a settings file of Simple SEO: nothing was changed.',
+			'not a row' => 'simple_seo_format: This is not a settings file of Simple SEO: nothing was changed.',
+			'null'      => true,
+		) === $sseo_vals && '~' === Simple_SEO_Settings::value( Simple_SEO_Titles::OPTION, 'separator' ),
+		$sseo_vals
+	);
+
+	// From the disk and from the form.
+	$sseo_tr_files[] = $sseo_tr_file( $sseo_tr );
+	$sseo_tr_files[] = $sseo_tr_file( '{"format": "simple-seo-settings", "settings": ' );
+	$sseo_tr_files[] = $sseo_tr_file( wp_json_encode( $sseo_tr ) . str_repeat( ' ', Simple_SEO_Transfer::MAX_SIZE ) );
+	$sseo_tr_files[] = $sseo_tr_file( wp_json_encode( $sseo_tr ) . str_repeat( ' ', Simple_SEO_Transfer::MAX_SIZE - strlen( (string) wp_json_encode( $sseo_tr ) ) ) );
+	$sseo_vals       = array();
+	foreach ( array( $sseo_tr_files[0], $sseo_tr_files[1], $sseo_tr_files[2], $sseo_tr_files[3], $sseo_tr_files[0] . '.nope', get_temp_dir() ) as $sseo_name ) {
+		$sseo_result = Simple_SEO_Transfer::import_file( $sseo_name );
+		$sseo_vals[] = is_wp_error( $sseo_result ) ? $sseo_result->get_error_code() : $sseo_result['rows'];
+	}
+	sseo_check(
+		'a file on the disk: imported; broken JSON, a file bigger than 2 MB refused as no settings file; one missing, a folder refused as no file',
+		array( count( $sseo_tr['settings'] ), 'simple_seo_format', 'simple_seo_format', count( $sseo_tr['settings'] ), 'simple_seo_file', 'simple_seo_file' ) === $sseo_vals && $sseo_tr_back === Simple_SEO_Settings::get( Simple_SEO_Titles::OPTION ),
+		$sseo_vals
+	);
+	$sseo_vals = array();
+	foreach ( array(
+		null,
+		array( 'error' => UPLOAD_ERR_NO_FILE, 'tmp_name' => '' ),
+		array( 'error' => UPLOAD_ERR_INI_SIZE, 'tmp_name' => $sseo_tr_files[0] ),
+		// Not uploaded through PHP: a file of the server named in a form is never read.
+		array( 'error' => UPLOAD_ERR_OK, 'tmp_name' => $sseo_tr_files[0] ),
+	) as $sseo_value ) {
+		$sseo_result = Simple_SEO_Transfer::import_upload( $sseo_value );
+		$sseo_vals[] = is_wp_error( $sseo_result ) ? $sseo_result->get_error_code() : 'imported';
+	}
+	sseo_check( 'the file of the form: none, an upload that failed, a file not uploaded are refused', array_fill( 0, 4, 'simple_seo_file' ) === $sseo_vals, $sseo_vals );
+
+	sseo_check(
+		'the report as lines: the site, the languages, those left out, the images and users not found, the accounts that stay',
+		array(
+			'The settings of https://other.example/ (Simple SEO 9.9.9) are imported: 1,234 parts.',
+			'Also the texts of the languages: en, de.',
+			'Left out, as the site has no such languages: pl.',
+			'Images not found in the Media Library, so left empty: a.jpg, b.png. Upload them and choose them again.',
+			'No user with the login editor here, so the person of Schema is not chosen.',
+			'The connections of Search Console, DataForSEO and Google Ads and the IndexNow key stay as this site had them.',
+		) === Simple_SEO_Transfer::report_lines(
+			array(
+				'site'      => 'https://other.example/',
+				'version'   => '9.9.9',
+				'rows'      => 1234,
+				'languages' => array( 'en', 'de' ),
+				'missing'   => array( 'pl' ),
+				'images'    => array( 'a.jpg', 'b.png' ),
+				'users'     => array( 'editor' ),
+			)
+		)
+			&& array(
+				'The settings of https://other.example/ (Simple SEO 1.0.0) are imported: 3 parts.',
+				'The connections of Search Console, DataForSEO and Google Ads and the IndexNow key stay as this site had them.',
+			) === Simple_SEO_Transfer::report_lines(
+				array(
+					'site'      => 'https://other.example/',
+					'version'   => '1.0.0',
+					'rows'      => 3,
+					'languages' => array(),
+					'missing'   => array(),
+					'images'    => array(),
+					'users'     => array(),
+				)
+			),
+		Simple_SEO_Transfer::report_lines( array( 'site' => 'x', 'version' => 'y', 'rows' => 1, 'languages' => array( 'en' ), 'missing' => array( 'pl' ), 'images' => array( 'a' ), 'users' => array( 'b' ) ) )
+	);
+
+	// Without wp-loc a file's languages but its default one are left out.
+	if ( ! Simple_SEO_WP_Loc::active() ) {
+		$sseo_result = Simple_SEO_Transfer::import(
+			array(
+				'format'       => Simple_SEO_Transfer::FORMAT,
+				'languages'    => array( 'uk', 'en', '', 5 ),
+				'settings'     => array( Simple_SEO_Breadcrumbs::LABELS => array( 'home' => 'Головна сторінка' ) ),
+				'translations' => array( 'en' => array( Simple_SEO_Breadcrumbs::LABELS => array( 'home' => 'Home page' ) ) ),
+			)
+		);
+		$sseo_vals   = array( $sseo_result['languages'], $sseo_result['missing'], Simple_SEO_Settings::value( Simple_SEO_Breadcrumbs::LABELS, 'home' ), get_option( Simple_SEO_Breadcrumbs::LABELS . '_en', null ) );
+		sseo_check( "without wp-loc: the file's default language is the site's, the others are left out", array( array(), array( 'en' ), 'Головна сторінка', null ) === $sseo_vals, $sseo_vals );
+	}
+
+	// The tab and its forms.
+	wp_set_current_user( $sseo_u['administrator'] );
+	Simple_SEO_Transfer::add_admin_tab();
+	$sseo_html = sseo_capture( array( Simple_SEO_Transfer::class, 'render_tab' ) );
+	sseo_check(
+		'the tab: the download and the import, each a form with its nonce; the import sends a file',
+		2 === substr_count( $sseo_html, 'name="_wpnonce"' ) && str_contains( $sseo_html, 'name="simple_seo_transfer" value="export"' ) && str_contains( $sseo_html, 'name="simple_seo_transfer" value="import"' )
+			&& str_contains( $sseo_html, 'enctype="multipart/form-data"' ) && str_contains( $sseo_html, 'type="file" id="simple-seo-file" name="simple_seo_file" accept=".json,application/json" required>' )
+			&& 2 === substr_count( $sseo_html, 'action="' . esc_url( Simple_SEO_Admin::url( 'transfer' ) ) . '"' ) && ! str_contains( $sseo_html, 'notice' )
+			&& wp_verify_nonce( (string) preg_replace( '/.*name="_wpnonce" value="([^"]+)".*/s', '$1', $sseo_html ), 'simple_seo_transfer' ),
+		$sseo_html
+	);
+	$_GET['simple-seo-refused'] = 'simple_seo_format';
+	$sseo_vals                  = array( sseo_capture( array( Simple_SEO_Transfer::class, 'render_tab' ) ) );
+	$_GET['simple-seo-refused'] = 'nope';
+	$sseo_vals[]                = sseo_capture( array( Simple_SEO_Transfer::class, 'render_tab' ) );
+	$_GET['simple-seo-refused'] = 'simple_seo_file';
+	$sseo_tr_none               = sseo_capture( array( Simple_SEO_Transfer::class, 'render_tab' ) );
+	unset( $_GET['simple-seo-refused'] );
+	set_transient( Simple_SEO_Transfer::REPORT . $sseo_u['administrator'], array( 'site' => 'https://other.example/', 'version' => '9.9.9', 'rows' => 2, 'images' => array( 'x&y.jpg' ) ), HOUR_IN_SECONDS );
+	$sseo_vals[]                 = sseo_capture( array( Simple_SEO_Transfer::class, 'render_tab' ) );
+	$_GET['simple-seo-imported'] = '1';
+	$sseo_vals[]                 = sseo_capture( array( Simple_SEO_Transfer::class, 'render_tab' ) );
+	$sseo_vals[]                 = get_transient( Simple_SEO_Transfer::REPORT . $sseo_u['administrator'] );
+	$sseo_vals[]                 = sseo_capture( array( Simple_SEO_Transfer::class, 'render_tab' ) );
+	unset( $_GET['simple-seo-imported'] );
+	sseo_check(
+		'the tab: why a file was refused; the report of the import once, from the transient of the user',
+		str_contains( $sseo_vals[0], '<div class="notice notice-error inline"><p>This is not a settings file of Simple SEO: nothing was changed.</p></div>' ) && str_contains( $sseo_tr_none, '<p>Choose a settings file to import.</p>' )
+			&& ! str_contains( $sseo_vals[1], 'notice' ) && ! str_contains( $sseo_vals[2], 'notice' )
+			&& str_contains( $sseo_vals[3], '<div class="notice notice-success inline">' ) && str_contains( $sseo_vals[3], '<p>The settings of https://other.example/ (Simple SEO 9.9.9) are imported: 2 parts.</p>' ) && str_contains( $sseo_vals[3], 'x&amp;y.jpg' )
+			&& false === $sseo_vals[4] && ! str_contains( $sseo_vals[5], 'notice' ),
+		$sseo_vals
+	);
+
+	// The forms sent: back to the tab with why a file was refused; nothing for another form, a user
+	// without the right or a wrong nonce.
+	$sseo_tr_go  = static function ( string $location ): string {
+		throw new RuntimeException( 'redirect: ' . $location );
+	};
+	$sseo_tr_die = static fn(): callable => static function (): void {
+		throw new RuntimeException( 'wp_die' );
+	};
+	$sseo_tr_post = static function ( array $post, bool $nonce = true ): string {
+		$_POST    = $post;
+		$_REQUEST = $_POST + ( $nonce ? array( '_wpnonce' => wp_create_nonce( 'simple_seo_transfer' ) ) : array() );
+		try {
+			Simple_SEO_Transfer::handle();
+			$result = 'handled';
+		} catch ( RuntimeException $error ) {
+			$result = $error->getMessage();
+		}
+		$_POST    = array();
+		$_REQUEST = array();
+
+		return $result;
+	};
+	add_filter( 'wp_redirect', $sseo_tr_go, 1 );
+	add_filter( 'wp_die_handler', $sseo_tr_die, 99 );
+	$sseo_vals = array(
+		$sseo_tr_post( array( 'simple_seo_transfer' => 'import' ) ),
+		$sseo_tr_post( array() ),
+		$sseo_tr_post( array( 'simple_seo_transfer' => 'import' ), false ),
+	);
+	wp_set_current_user( $sseo_u['subscriber'] );
+	$sseo_vals[] = $sseo_tr_post( array( 'simple_seo_transfer' => 'import' ) );
+	wp_set_current_user( $sseo_u['administrator'] );
+	remove_filter( 'wp_redirect', $sseo_tr_go, 1 );
+	remove_filter( 'wp_die_handler', $sseo_tr_die, 99 );
+	sseo_check(
+		'the forms: a file refused goes back to the tab with why; no form, a wrong nonce, a user who may not change the settings: nothing',
+		array( 'redirect: ' . add_query_arg( 'simple-seo-refused', 'simple_seo_file', Simple_SEO_Admin::url( 'transfer' ) ), 'handled', 'wp_die', 'handled' ) === $sseo_vals,
+		$sseo_vals
+	);
+	wp_set_current_user( 0 );
+
+	// WP-CLI.
+	$sseo_tr_files[] = trailingslashit( get_temp_dir() ) . 'sseo-cli-' . wp_generate_password( 8, false ) . '.json';
+	$sseo_tr_now     = Simple_SEO_Transfer::export()['settings'];
+	error_clear_last();
+	$sseo_vals       = array(
+		sseo_cli( array( 'simple-seo', 'settings', 'export', end( $sseo_tr_files ) ) ),
+		sseo_cli( array( 'simple-seo', 'settings', 'export' ) ),
+		sseo_cli( array( 'simple-seo', 'settings', 'export', get_temp_dir() . 'sseo-no-such-folder/x.json' ) ),
+	);
+	$sseo_vals[] = (string) ( error_get_last()['message'] ?? '' );
+	$sseo_result = json_decode( (string) file_get_contents( end( $sseo_tr_files ) ), true );
+	sseo_check(
+		'wp simple-seo settings export: into a file, or to the output; a file it cannot write is an error, not a warning of PHP',
+		! str_contains( $sseo_vals[3], 'file_put_contents' ) && str_ends_with( (string) file_get_contents( end( $sseo_tr_files ) ), "}\n" ) && 0 === $sseo_vals[0]->return_code && 'Success: The settings are in ' . end( $sseo_tr_files ) . '.' === $sseo_vals[0]->stdout && is_array( $sseo_result ) && $sseo_tr_now === $sseo_result['settings']
+			&& 0 === $sseo_vals[1]->return_code && $sseo_tr_now === ( json_decode( $sseo_vals[1]->stdout, true )['settings'] ?? null )
+			&& 1 === $sseo_vals[2]->return_code && str_contains( $sseo_vals[2]->stderr, 'Cannot write ' . get_temp_dir() . 'sseo-no-such-folder/x.json.' ),
+		array( $sseo_vals[0]->stdout, substr( $sseo_vals[1]->stdout, 0, 100 ), $sseo_vals[2]->stderr, $sseo_vals[3] )
+	);
+	$sseo_tr_put( Simple_SEO_Titles::OPTION, array( 'separator' => '~' ) );
+	$sseo_vals = array(
+		sseo_cli( array( 'simple-seo', 'settings', 'import', $sseo_tr_files[1] ), array( 'yes' => true ) ),
+		sseo_cli( array( 'simple-seo', 'settings', 'import', end( $sseo_tr_files ) ), array( 'yes' => true ) ),
+	);
+	sseo_check(
+		'wp simple-seo settings import: a file that is none is an error; a settings file imported, with the report',
+		1 === $sseo_vals[0]->return_code && str_contains( $sseo_vals[0]->stderr, 'Error: This is not a settings file of Simple SEO: nothing was changed.' )
+			&& 0 === $sseo_vals[1]->return_code && str_starts_with( $sseo_vals[1]->stdout, 'Success: The settings of ' . home_url( '/' ) . ' (Simple SEO ' . SIMPLE_SEO_VERSION . ') are imported: ' . count( $sseo_tr['settings'] ) . ' parts.' )
+			&& str_ends_with( $sseo_vals[1]->stdout, "\nThe connections of Search Console, DataForSEO and Google Ads and the IndexNow key stay as this site had them." )
+			&& $sseo_tr_back === Simple_SEO_Settings::get( Simple_SEO_Titles::OPTION ),
+		array( $sseo_vals[0]->stderr, $sseo_vals[1]->stdout )
+	);
+
+	if ( Simple_SEO_WP_Loc::active() && count( Simple_SEO_WP_Loc::codes() ) > 1 ) {
+		$sseo_tr_codes = Simple_SEO_WP_Loc::codes();
+		$sseo_tr_other = $sseo_tr_codes[1];
+		$sseo_tr_slug  = (string) ( WP_LOC_DB::from_db_language_code( $sseo_tr_other ) ?: $sseo_tr_other );
+		$sseo_tr_put( Simple_SEO_Special::OPTION, array( 'home' => array( 'title' => 'Base home', 'image' => $sseo_p['att'] ) ) );
+		update_option( Simple_SEO_Special::OPTION . '_' . $sseo_tr_other, array( 'home' => array( 'title' => 'Other home', 'image' => $sseo_p['att_hidden'] ) ) );
+		$sseo_tr_put( Simple_SEO_Breadcrumbs::LABELS, array( 'home' => 'Base label' ) );
+		delete_option( Simple_SEO_Breadcrumbs::LABELS . '_' . $sseo_tr_other );
+		// In the other language get_option() gives that language's copies: the file has the rows themselves.
+		$sseo_tr_loc = Simple_SEO_WP_Loc::in_language( $sseo_tr_other, static fn(): array => array( Simple_SEO_Settings::get( Simple_SEO_Special::OPTION ), Simple_SEO_Transfer::export() ) );
+		sseo_check(
+			'wp-loc: the export has the languages, the rows of the default language as stored, the copy of a language that has one, the images of the copies',
+			'Other home' === ( $sseo_tr_loc[0]['home']['title'] ?? '' ) && $sseo_tr_codes === $sseo_tr_loc[1]['languages'] && 'Base home' === ( $sseo_tr_loc[1]['settings'][ Simple_SEO_Special::OPTION ]['home']['title'] ?? '' )
+				&& array( $sseo_tr_other => array( Simple_SEO_Special::OPTION => array( 'home' => array( 'title' => 'Other home', 'image' => $sseo_p['att_hidden'] ) ) ) ) === array_map( static fn( array $rows ): array => array_intersect_key( $rows, array( Simple_SEO_Special::OPTION => 1, Simple_SEO_Breadcrumbs::LABELS => 1 ) ), $sseo_tr_loc[1]['translations'] )
+				&& 'sseo-hidden.jpg' === ( $sseo_tr_loc[1]['media'][ $sseo_p['att_hidden'] ] ?? '' ),
+			array( $sseo_tr_loc[1]['languages'], $sseo_tr_loc[1]['translations'] )
+		);
+		$sseo_tr_loc = $sseo_tr_loc[1];
+
+		// Back as they were, from an admin who edits the other language: each row written as itself.
+		$sseo_tr_put( Simple_SEO_Special::OPTION, array( 'home' => array( 'title' => 'Changed' ) ) );
+		update_option( Simple_SEO_Special::OPTION . '_' . $sseo_tr_other, array( 'home' => array( 'title' => 'Changed too' ) ) );
+		update_option( Simple_SEO_Breadcrumbs::LABELS . '_' . $sseo_tr_other, array( 'home' => 'Left over' ) );
+		set_current_screen( 'dashboard' );
+		$_COOKIE['admin_lang'] = WP_LOC_Languages::get_language_locale( $sseo_tr_slug );
+		$sseo_tr_report        = Simple_SEO_Transfer::import( $sseo_tr_loc );
+		$sseo_tr_cookie        = $_COOKIE['admin_lang'] ?? '';
+		unset( $_COOKIE['admin_lang'], $GLOBALS['current_screen'] );
+		$sseo_vals = array(
+			Simple_SEO_Import_Source::option( Simple_SEO_Special::OPTION )['home']['title'] ?? '',
+			Simple_SEO_Import_Source::option( Simple_SEO_Special::OPTION . '_' . $sseo_tr_other )['home'] ?? null,
+			Simple_SEO_Import_Source::option( Simple_SEO_Breadcrumbs::LABELS . '_' . $sseo_tr_other ),
+			$sseo_tr_report['languages'],
+			$sseo_tr_report['missing'],
+		);
+		sseo_check(
+			"wp-loc: the import writes the default language's rows as themselves and each language's copy, whatever language the admin edits; a language the file shows the default for loses its copy",
+			array( 'Base home', array( 'title' => 'Other home', 'image' => $sseo_p['att_hidden'] ), null, array( $sseo_tr_other ), array() ) === $sseo_vals && WP_LOC_Languages::get_language_locale( $sseo_tr_slug ) === $sseo_tr_cookie,
+			$sseo_vals
+		);
+
+		// On the settings page in the other language wp-loc shows get_option() that language's copies:
+		// a row whose new value the copy has is written all the same.
+		$sseo_tr_same = Simple_SEO_Settings::sanitize( Simple_SEO_Breadcrumbs::LABELS, array_replace( Simple_SEO_Settings::defaults( Simple_SEO_Breadcrumbs::LABELS ), array( 'home' => 'Same' ) ) );
+		$sseo_tr_put( Simple_SEO_Breadcrumbs::LABELS, array( 'home' => 'Base label' ) );
+		update_option( Simple_SEO_Breadcrumbs::LABELS . '_' . $sseo_tr_other, $sseo_tr_same );
+		$sseo_tr_filters = array();
+		foreach ( Simple_SEO_Settings::localized() as $sseo_name ) {
+			$sseo_tr_filters[ $sseo_name ] = $GLOBALS['wp_filter'][ 'option_' . $sseo_name ] ?? null;
+		}
+		$_COOKIE['admin_lang'] = WP_LOC_Languages::get_language_locale( $sseo_tr_slug );
+		set_current_screen( 'toplevel_page_simple-seo' );
+		$sseo_vals = array( get_option( Simple_SEO_Breadcrumbs::LABELS )['home'] ?? '' );
+		Simple_SEO_Transfer::import(
+			array(
+				'format'       => Simple_SEO_Transfer::FORMAT,
+				'languages'    => $sseo_tr_codes,
+				'settings'     => array( Simple_SEO_Breadcrumbs::LABELS => array( 'home' => 'Same' ) ),
+				// The file's own default language: its row is the row itself.
+				'translations' => array(
+					$sseo_tr_other    => array( Simple_SEO_Breadcrumbs::LABELS => array( 'home' => 'Other label' ) ),
+					$sseo_tr_codes[0] => array( Simple_SEO_Breadcrumbs::LABELS => array( 'home' => 'Not this' ) ),
+				),
+			)
+		);
+		unset( $_COOKIE['admin_lang'], $GLOBALS['current_screen'] );
+		foreach ( $sseo_tr_filters as $sseo_name => $sseo_value ) {
+			if ( null === $sseo_value ) {
+				unset( $GLOBALS['wp_filter'][ 'option_' . $sseo_name ] );
+			} else {
+				$GLOBALS['wp_filter'][ 'option_' . $sseo_name ] = $sseo_value;
+			}
+		}
+		$sseo_vals[] = Simple_SEO_Import_Source::option( Simple_SEO_Breadcrumbs::LABELS )['home'] ?? '';
+		$sseo_vals[] = Simple_SEO_Import_Source::option( Simple_SEO_Breadcrumbs::LABELS . '_' . $sseo_tr_other )['home'] ?? '';
+		sseo_check( "wp-loc: on the settings page in the other language, a row whose new value that language's copy has is written too", array( 'Same', 'Same', 'Other label' ) === $sseo_vals, $sseo_vals );
+
+		// A file whose default language is this site's other one, with a language this site has not.
+		update_option( Simple_SEO_Breadcrumbs::LABELS . '_' . $sseo_tr_other, array( 'home' => 'Kept' ) );
+		$sseo_tr_flip = array(
+			'format'       => Simple_SEO_Transfer::FORMAT,
+			'languages'    => array( $sseo_tr_other, $sseo_tr_codes[0], '', 'xx' ),
+			'settings'     => array(
+				Simple_SEO_Special::OPTION      => array( 'home' => array( 'title' => 'Their default' ) ),
+				Simple_SEO_Breadcrumbs::LABELS  => array( 'home' => 'Their default label' ),
+				Simple_SEO_Titles::OPTION       => array( 'separator' => '«' ),
+			),
+			'translations' => array(
+				// A row not kept per language has no copies.
+				$sseo_tr_codes[0] => array(
+					Simple_SEO_Special::OPTION => array( 'home' => array( 'title' => 'Their translation' ) ),
+					Simple_SEO_Titles::OPTION  => array( 'separator' => '»' ),
+				),
+				'xx'              => array( Simple_SEO_Special::OPTION => array( 'home' => array( 'title' => 'Nobody' ) ) ),
+			),
+		);
+		$sseo_tr_report = Simple_SEO_Transfer::import( $sseo_tr_flip );
+		$sseo_vals      = array(
+			Simple_SEO_Import_Source::option( Simple_SEO_Special::OPTION )['home']['title'] ?? '',
+			Simple_SEO_Import_Source::option( Simple_SEO_Special::OPTION . '_' . $sseo_tr_other )['home']['title'] ?? '',
+			Simple_SEO_Import_Source::option( Simple_SEO_Breadcrumbs::LABELS )['home'] ?? '',
+			Simple_SEO_Import_Source::option( Simple_SEO_Breadcrumbs::LABELS . '_' . $sseo_tr_other )['home'] ?? '',
+			$sseo_tr_report['languages'],
+			$sseo_tr_report['missing'],
+			Simple_SEO_Import_Source::option( Simple_SEO_Titles::OPTION )['separator'] ?? '',
+			Simple_SEO_Import_Source::option( Simple_SEO_Titles::OPTION . '_' . $sseo_tr_other ),
+		);
+		sseo_check(
+			"wp-loc: languages go by their codes: the site's default language takes the file's row of it, or else the file's default one; a language the site has not is left out; a row not kept per language is the file's own",
+			array( 'Their translation', 'Their default', 'Their default label', 'Their default label', array( $sseo_tr_other ), array( 'xx' ), '«', null ) === $sseo_vals,
+			$sseo_vals
+		);
+		// A file of one language: the site's other languages keep their copies.
+		$sseo_tr_report = Simple_SEO_Transfer::import(
+			array(
+				'format'   => Simple_SEO_Transfer::FORMAT,
+				'settings' => array( Simple_SEO_Breadcrumbs::LABELS => array( 'home' => 'Single' ) ),
+			)
+		);
+		$sseo_vals      = array( Simple_SEO_Import_Source::option( Simple_SEO_Breadcrumbs::LABELS )['home'] ?? '', Simple_SEO_Import_Source::option( Simple_SEO_Breadcrumbs::LABELS . '_' . $sseo_tr_other )['home'] ?? '', $sseo_tr_report['languages'] );
+		sseo_check( 'wp-loc: a file without languages fills the default language; the copies of the others stay', array( 'Single', 'Their default label', array() ) === $sseo_vals, $sseo_vals );
+	} else {
+		echo "  skip  the settings file with wp-loc (tools/wp-loc-it.sh runs these checks)\n";
+	}
+
+	foreach ( $sseo_tr_kept as $sseo_name => $sseo_value ) {
+		if ( null === $sseo_value ) {
+			delete_option( $sseo_name );
+		} else {
+			update_option( $sseo_name, $sseo_value );
+		}
+	}
+	foreach ( $sseo_tr_files as $sseo_name ) {
+		if ( is_file( $sseo_name ) ) {
+			unlink( $sseo_name );
+		}
+	}
+	foreach ( array_merge( $sseo_tr_dup, array( $sseo_tr_fake ) ) as $sseo_name ) {
+		wp_delete_post( $sseo_name, true );
+	}
+	remove_filter( 'pre_http_request', $sseo_tr_http, 10 );
+	Simple_SEO_Settings::flush();
+
+	// ------------------------------------------------------------------------------------------
 	sseo_section( 'Settings layout' );
 
 	$sseo_lay_tabs = new ReflectionProperty( Simple_SEO_Admin::class, 'tabs' );
 	$sseo_lay_kept = $sseo_lay_tabs->getValue();
 	$sseo_lay_tabs->setValue( null, array() );
-	foreach ( array( 'Simple_SEO_Titles', 'Simple_SEO_Special', 'Simple_SEO_Breadcrumbs', 'Simple_SEO_Images', 'Simple_SEO_Social', 'Simple_SEO_Schema', 'Simple_SEO_Local', 'Simple_SEO_Indexing', 'Simple_SEO_IndexNow', 'Simple_SEO_Monitor', 'Simple_SEO_Redirects', 'Simple_SEO_Files', 'Simple_SEO_Cleanup', 'Simple_SEO_AI', 'Simple_SEO_Llms', 'Simple_SEO_Integrations', 'Simple_SEO_Search_Console', 'Simple_SEO_Keywords', 'Simple_SEO_Import' ) as $sseo_class ) {
+	foreach ( array( 'Simple_SEO_Titles', 'Simple_SEO_Special', 'Simple_SEO_Breadcrumbs', 'Simple_SEO_Images', 'Simple_SEO_Social', 'Simple_SEO_Schema', 'Simple_SEO_Local', 'Simple_SEO_Indexing', 'Simple_SEO_IndexNow', 'Simple_SEO_Monitor', 'Simple_SEO_Redirects', 'Simple_SEO_Files', 'Simple_SEO_Cleanup', 'Simple_SEO_AI', 'Simple_SEO_Llms', 'Simple_SEO_Integrations', 'Simple_SEO_Search_Console', 'Simple_SEO_Keywords', 'Simple_SEO_Import', 'Simple_SEO_Transfer' ) as $sseo_class ) {
 		$sseo_class::add_admin_tab();
 	}
 	Simple_SEO_Admin::add_core_tabs();
@@ -16636,14 +17302,14 @@ MD === $sseo_val,
 	sseo_check(
 		'the tabs stand in six groups, each in its order: the search appearance, social networks and Schema, for search engines, AI and agents, services, the plugin',
 		array( 'search', 'markup', 'crawl', 'ai', 'services', 'plugin' ) === $sseo_vals[0]
-			&& array( 'titles', 'special', 'breadcrumbs', 'images', 'social', 'schema', 'local', 'indexing', 'indexnow', 'monitor', 'redirects', 'files', 'cleanup', 'ai', 'llms', 'integrations', 'search-console', 'keywords', 'access', 'import' ) === $sseo_vals[1]
+			&& array( 'titles', 'special', 'breadcrumbs', 'images', 'social', 'schema', 'local', 'indexing', 'indexnow', 'monitor', 'redirects', 'files', 'cleanup', 'ai', 'llms', 'integrations', 'search-console', 'keywords', 'access', 'import', 'transfer' ) === $sseo_vals[1]
 			&& array( 'search', 'markup', 'crawl', 'ai', 'services', 'plugin' ) === array_values( $sseo_vals[2] ),
 		$sseo_vals
 	);
 	Simple_SEO_Admin::add_tab( 'sseo_other', 'Other tab', array(), '__return_null', 1, 'nope' );
 	Simple_SEO_Admin::add_tab( 'sseo_one', 'One part', array(), '__return_null', 99, 'plugin', static fn(): array => array( 'only' => 'Only' ) );
-	$sseo_vals = array( Simple_SEO_Admin::tabs()['sseo_other']['group'], array_slice( array_keys( Simple_SEO_Admin::tabs() ), -4 ), Simple_SEO_Admin::sections( 'sseo_one' ), Simple_SEO_Admin::sections( 'social' ), Simple_SEO_Admin::sections( 'nope' ) );
-	sseo_check( 'a tab of a group that is none goes into the last; a tab of one part, or none, has no sub-tabs', array( 'plugin', array( 'sseo_other', 'access', 'import', 'sseo_one' ), array(), array(), array() ) === $sseo_vals, $sseo_vals );
+	$sseo_vals = array( Simple_SEO_Admin::tabs()['sseo_other']['group'], array_slice( array_keys( Simple_SEO_Admin::tabs() ), -5 ), Simple_SEO_Admin::sections( 'sseo_one' ), Simple_SEO_Admin::sections( 'social' ), Simple_SEO_Admin::sections( 'nope' ) );
+	sseo_check( 'a tab of a group that is none goes into the last; a tab of one part, or none, has no sub-tabs', array( 'plugin', array( 'sseo_other', 'access', 'import', 'transfer', 'sseo_one' ), array(), array(), array() ) === $sseo_vals, $sseo_vals );
 	$sseo_vals = array( array_keys( Simple_SEO_Admin::sections( 'titles' ) ), array_keys( Simple_SEO_Admin::sections( 'special' ) ), array_keys( Simple_SEO_Admin::sections( 'indexing' ) ), Simple_SEO_Admin::sections( 'files' ) );
 	sseo_check(
 		'the sub-tabs of a tab: the separator then the groups of Titles; ids that are no numbers (the 404 page); the kinds of pages first on Indexing',
@@ -16745,6 +17411,7 @@ MD === $sseo_val,
 		'keywords'       => array( 'sources', 'volumes' ),
 		'access'         => array(),
 		'import'         => array(),
+		'transfer'       => array(),
 	);
 	$sseo_vals = array();
 	foreach ( $sseo_expect as $sseo_name => $sseo_ids ) {
@@ -16804,6 +17471,7 @@ MD === $sseo_val,
 	sseo_check( 'the llms.txt tab is translated', 'Посилань у розділі' === __( 'Links in a section', 'simple-seo' ) && 'Інші мови:' === __( 'Other languages:', 'simple-seo' ) );
 	sseo_check( 'the Clean-up tab is translated', 'Чистка коду' === __( 'Clean-up', 'simple-seo' ) && 'Версія WordPress' === __( 'WordPress version', 'simple-seo' ) );
 	sseo_check( 'the Files tab is translated', 'Файли' === __( 'Files', 'simple-seo' ) && 'Історія' === __( 'History', 'simple-seo' ) );
+	sseo_check( 'the Settings file tab is translated', 'Файл налаштувань' === __( 'Settings file', 'simple-seo' ) && 'Імпортувати налаштування' === __( 'Import the settings', 'simple-seo' ) );
 	sseo_check( 'the Import tab is translated', 'Імпорт' === __( 'Import', 'simple-seo' ) && 'Імпортувати з %s' === __( 'Import from %s', 'simple-seo' ) && 'шаблони: %s' === __( 'templates: %s', 'simple-seo' ) && 'Прибрати дані %s' === __( 'Remove the data of %s', 'simple-seo' ) );
 	sseo_check( 'the search result preview is translated', 'Вигляд у пошуковій видачі' === __( 'Search result preview', 'simple-seo' ) && 'SEO-заголовок: символів — %s, пошуковик його обріже.' === __( 'SEO title: %s characters, search engines will cut it.', 'simple-seo' ) );
 	sseo_check( 'the content analysis is translated', 'Аналіз контенту' === __( 'Content analysis', 'simple-seo' ) && 'SEO-оцінка: %s зі 100' === __( 'SEO score: %s of 100', 'simple-seo' ) );

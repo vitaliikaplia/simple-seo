@@ -70,6 +70,7 @@ final class Simple_SEO_Plugin {
 			Simple_SEO_Admin::init();
 			Simple_SEO_Editor::init();
 			Simple_SEO_Import::init();
+			Simple_SEO_Transfer::init();
 		}
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
@@ -81,7 +82,7 @@ final class Simple_SEO_Plugin {
 		new Simple_SEO_GitHub_Updater();
 	}
 
-	/** The imports from other SEO plugins and the removal of their data: for the admin and WP-CLI. */
+	/** The imports from other SEO plugins, the removal of their data and the settings file: for the admin and WP-CLI. */
 	public static function load_import(): void {
 		require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-import-source.php';
 		require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-yoast-import.php';
@@ -92,6 +93,7 @@ final class Simple_SEO_Plugin {
 		require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-rank-math-cleanup.php';
 		require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-aioseo-cleanup.php';
 		require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-import.php';
+		require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-transfer.php';
 	}
 
 	/**

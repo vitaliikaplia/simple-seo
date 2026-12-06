@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Simple SEO 0.62.0\n"
+"Project-Id-Version: Simple SEO 0.63.0\n"
 "Report-Msgid-Bugs-To: https://github.com/vitaliikaplia/simple-seo/issues\n"
 "PO-Revision-Date: 2026-11-14 00:00+0000\n"
 "Last-Translator: Vitalii Kaplia\n"
@@ -196,7 +196,7 @@ msgstr "Такого терміна із SEO-полями немає."
 
 #: includes/class-simple-seo-abilities.php:573
 #: includes/class-simple-seo-cli-fields.php:113
-#: includes/class-simple-seo-cli.php:124
+#: includes/class-simple-seo-cli.php:130
 #: includes/class-simple-seo-fields.php:404
 msgid "There is no such post with SEO fields."
 msgstr "Такого запису із SEO-полями немає."
@@ -920,10 +920,26 @@ msgstr "Bing прийняв не всі адреси."
 msgid "Addresses Bing took: %s."
 msgstr "Адрес, які прийняв Bing: %s."
 
+#. translators: %s: path of a file.
+#: includes/class-simple-seo-cli-settings.php:47
+#, php-format
+msgid "Cannot write %s."
+msgstr "Не вдалося записати %s."
+
+#. translators: %s: path of a file.
+#: includes/class-simple-seo-cli-settings.php:50
+#, php-format
+msgid "The settings are in %s."
+msgstr "Налаштування збережено в %s."
+
+#: includes/class-simple-seo-cli-settings.php:76
+msgid "Replace the settings of Simple SEO with those of the file?"
+msgstr "Замінити налаштування Simple SEO налаштуваннями з файлу?"
+
 #. translators: %s: names of SEO plugins, e.g. Yoast SEO and Rank Math.
 #. translators: %s: name of an SEO plugin.
-#: includes/class-simple-seo-cli.php:176
-#: includes/class-simple-seo-cli.php:306
+#: includes/class-simple-seo-cli.php:182
+#: includes/class-simple-seo-cli.php:312
 #: includes/class-simple-seo-import.php:355
 #: includes/views/tab-import.php:74
 #, php-format
@@ -931,111 +947,111 @@ msgid "There is no data of %s on this site."
 msgstr "Даних %s на сайті немає."
 
 #. translators: 1: number of posts, 2: number of terms.
-#: includes/class-simple-seo-cli.php:187
+#: includes/class-simple-seo-cli.php:193
 #, php-format
 msgid "Posts: %1$s, terms: %2$s."
 msgstr "Записів: %1$s, термінів: %2$s."
 
 #. translators: %s: name of an SEO plugin.
-#: includes/class-simple-seo-cli.php:195
+#: includes/class-simple-seo-cli.php:201
 #, php-format
 msgid "The import from %s is done."
 msgstr "Імпорт із %s завершено."
 
 #. translators: %s: list of settings.
-#: includes/class-simple-seo-cli.php:216
+#: includes/class-simple-seo-cli.php:222
 #: includes/views/tab-import.php:97
 #, php-format
 msgid "Settings taken: %s."
 msgstr "Взято налаштування: %s."
 
-#: includes/class-simple-seo-cli.php:217
+#: includes/class-simple-seo-cli.php:223
 #: includes/views/tab-import.php:98
 msgid "Settings: nothing to take, Simple SEO has its own."
 msgstr "Налаштування: брати нічого, у Simple SEO є свої."
 
 #. translators: %s: language codes.
-#: includes/class-simple-seo-cli.php:220
+#: includes/class-simple-seo-cli.php:226
 #: includes/views/tab-import.php:103
 #, php-format
 msgid "Also the home and 404 pages, the breadcrumb labels and the Schema names of the languages: %s."
 msgstr "А також головну сторінку, сторінку 404, підписи хлібних крихт і назви для Schema мов: %s."
 
 #. translators: 1: posts with the plugin's fields, 2: of them changed, 3: fields filled, 4: fields kept, 5: values not taken.
-#: includes/class-simple-seo-cli.php:225
+#: includes/class-simple-seo-cli.php:231
 #: includes/views/tab-import.php:108
 #, php-format
 msgid "Posts with SEO fields: %1$s, %2$s of them changed. Fields filled: %3$s; kept as Simple SEO had them: %4$s; not taken, as Simple SEO cannot hold the value: %5$s."
 msgstr "Записи з SEO-полями: %1$s, із них змінено — %2$s. Заповнено полів: %3$s; лишено, як були в Simple SEO: %4$s; не взято, бо Simple SEO не може зберегти значення: %5$s."
 
 #. translators: 1: terms with the plugin's fields, 2: of them changed, 3: fields filled, 4: fields kept, 5: values not taken.
-#: includes/class-simple-seo-cli.php:227
+#: includes/class-simple-seo-cli.php:233
 #: includes/views/tab-import.php:110
 #, php-format
 msgid "Terms with SEO fields: %1$s, %2$s of them changed. Fields filled: %3$s; kept as Simple SEO had them: %4$s; not taken, as Simple SEO cannot hold the value: %5$s."
 msgstr "Терміни з SEO-полями: %1$s, із них змінено — %2$s. Заповнено полів: %3$s; лишено, як були в Simple SEO: %4$s; не взято, бо Simple SEO не може зберегти значення: %5$s."
 
 #. translators: %s: list of variables with how often each was found.
-#: includes/class-simple-seo-cli.php:239
+#: includes/class-simple-seo-cli.php:245
 #: includes/views/tab-import.php:123
 #, php-format
 msgid "Left out of the texts, as Simple SEO has no such variable: %s."
 msgstr "Прибрано з текстів, бо в Simple SEO немає такої змінної: %s."
 
-#: includes/class-simple-seo-cli.php:249
+#: includes/class-simple-seo-cli.php:255
 #: includes/views/tab-import.php:129
 msgid "Not taken, as Simple SEO has nothing for it yet:"
 msgstr "Не взято, бо в Simple SEO для цього поки нічого немає:"
 
 #. translators: %s: name of an SEO plugin.
-#: includes/class-simple-seo-cli.php:296
+#: includes/class-simple-seo-cli.php:302
 #: includes/views/tab-import-cleanup.php:60
 #, php-format
 msgid "%s is active, so its data is in use. Deactivate it first."
 msgstr "Плагін %s активний, тож його дані використовуються. Спершу деактивуйте його."
 
-#: includes/class-simple-seo-cli.php:299
+#: includes/class-simple-seo-cli.php:305
 #: includes/views/tab-import-cleanup.php:62
 msgid "Run the import first: removing comes after it."
 msgstr "Спершу виконайте імпорт: прибирання — після нього."
 
 #. translators: %s: name of an SEO plugin.
-#: includes/class-simple-seo-cli.php:310
+#: includes/class-simple-seo-cli.php:316
 #, php-format
 msgid "Remove these parts of the data of %s? Removing cannot be undone: have a backup of the database."
 msgstr "Видалити ці частини даних %s? Видалення не скасувати: майте резервну копію бази даних."
 
 #. translators: %s: list of what was removed.
-#: includes/class-simple-seo-cli.php:331
+#: includes/class-simple-seo-cli.php:337
 #: includes/views/tab-import-cleanup.php:141
 #, php-format
 msgid "Removed: %s."
 msgstr "Прибрано: %s."
 
-#: includes/class-simple-seo-cli.php:332
+#: includes/class-simple-seo-cli.php:338
 #: includes/views/tab-import-cleanup.php:142
 msgid "Removed: nothing, it was gone already."
 msgstr "Прибрано: нічого, все вже було прибрано."
 
 #. translators: 1: parts named, 2: the parts there are.
-#: includes/class-simple-seo-cli.php:350
+#: includes/class-simple-seo-cli.php:356
 #, php-format
 msgid "No such part: %1$s. The parts: %2$s."
 msgstr "Такої частини немає: %1$s. Частини: %2$s."
 
 #. translators: 1: a part of a plugin's data, e.g. postmeta; 2: files of the theme.
-#: includes/class-simple-seo-cli.php:359
+#: includes/class-simple-seo-cli.php:365
 #, php-format
 msgid "Kept, as the active theme reads it: %1$s (%2$s)."
 msgstr "Залишено, бо активна тема це читає: %1$s (%2$s)."
 
 #. translators: 1: a part of a plugin's data, e.g. postmeta; 2: files of the theme.
-#: includes/class-simple-seo-cli.php:362
+#: includes/class-simple-seo-cli.php:368
 #, php-format
 msgid "The active theme reads %1$s (%2$s): removed, it is gone for the theme too."
 msgstr "Активна тема читає %1$s (%2$s): після видалення тема цього вже не знайде."
 
-#: includes/class-simple-seo-cli.php:393
+#: includes/class-simple-seo-cli.php:399
 msgid "It stopped before the end: run the command again to go on."
 msgstr "Зупинилося до кінця: запустіть команду ще раз, щоб продовжити."
 
@@ -1320,8 +1336,8 @@ msgid "The page has expired. Open it again and repeat."
 msgstr "Сторінка застаріла. Відкрийте її знову й повторіть."
 
 #: includes/class-simple-seo-github-updater.php:103
-msgid "Version 0.62.0: a Google News sitemap of the posts of the last two days, and the YouTube videos embedded in posts in the Schema graph (VideoObject), each switched on in the settings. Version 0.61.0: how a link to the page looks when shared on Facebook and X, above the social fields of the SEO block of posts and terms, redone as you type and as the image changes, with where the image comes from and a warning when there is none or it is small. Version 0.60.0: a panel of Simple SEO in the sidebar of the block editor (the SEO and readability scores, a page hidden from search engines, what to fix first and a button that opens the SEO block) and, before publishing, all there is to fix. Version 0.59.0: more of Search Console — the SEO box of a post shows how Google indexes it (in the index or not and why, the last crawl, the canonical Google chose, sitemaps, rich results, a link to the inspection), and the Search Console page lists the queries close to the top (positions 8–20) and the pages losing clicks. Version 0.58.0: redirects of its own, switched on in the settings — from an address that leads nowhere to where it moved, or everything under a path, with 301, 302, 307, 308, 410 or 451 — made on a page of the SEO menu or from the list of 404s in a click, and left by a published post, page or term whose address changes; greyed out while the theme has redirects of its own. Version 0.57.1: on a site with a static front page and no posts page, the breadcrumbs of a category no longer put a post before it. Version 0.57.0: the variables in the fields shown as chips with what they become on the page. Version 0.56.0: the desktop and mobile switch of the preview as a pill of icons. Version 0.55.0: the fields of the SEO block in one width and one spacing. Version 0.54.0: the sections of the SEO block as one accordion, one open at a time. Version 0.53.0: the SEO block of a post in sections that fold. Version 0.52.0: the searches of the keyword research to download as a CSV table or a TXT list. Version 0.51.0: volumes, competition and cost per click of the searches from the Keyword Planner of Google Ads, free. Version 0.50.0: volumes, difficulty, cost per click and Google Trends of the searches from DataForSEO. Version 0.49.0: keyword research — the searches around a phrase from Google’s suggestions and Search Console, its questions and topics, and the structure of an article by the AI. Version 0.48.0: the groups of the settings fold, the menu scrolls with the page, and the AI tab opens at once. Version 0.47.0: the settings in groups in a menu on the left, sub-tabs on top, on a white panel. Version 0.46.0: fewer queries to the database on the site and in the admin. Version 0.45.0: Markdown versions of pages for AI assistants and agents (llmstxt.org), switched on in the llms.txt tab, each kind of page with its parts; pages and llms.txt link to them. Version 0.44.0: the WooCommerce shop takes the SEO fields and title of its page; the trails of products go through the shop and their categories; the cart, the checkout and the account and hidden products are out of search and the sitemaps. Version 0.43.0: WooCommerce products in the Schema graph (WooCommerce’s own product data tied to the page, the seller and the brand) and in Open Graph; the return policy of the shop. Version 0.42.0: AI writes the alt texts of images from what it sees in them: a button in the media library, the empty ones in bulk editing, and each new image in the background. Version 0.41.0: the SEO block writes the SEO title, the meta description and the focus keyphrase with AI, through the provider connected in Settings → Connectors; the variables of the template stay. Version 0.40.0: the SEO block suggests internal links: the other pages of this site that the text mentions by their keyphrase or title, without a link to them yet. Version 0.39.0: the audit lists the pages no other page links to. Version 0.38.0: the audit checks the links on the pages too, on this site and elsewhere: the broken ones, the links of this site that redirect, and a check a day later of those that did not answer. Version 0.37.0: an audit of the pages of the sitemap as a visitor sees them: titles and descriptions missing or the same, H1 headings, images without alt text, canonical addresses, noindex and pages that do not open, in the background on a page of the SEO menu. Version 0.36.0: a monitor of pages not found: the addresses that answer 404, how many times and where the visitors came from, without IP addresses, on a page of the SEO menu, and a draft redirect of the WP Base theme from one in a click. Version 0.35.0: tools for AI agents through Simple MCP: the SEO fields of posts and terms, the pages without a title or description of their own, the analysis, Search Console, the settings and IndexNow. Version 0.34.0: WP-CLI commands (wp simple-seo) for the SEO fields of posts and terms, the analysis, the imports and IndexNow, and the SEO fields of every post type and taxonomy in the REST API. Version 0.33.0: IndexNow: a page published, changed, moved or taken down is sent to Bing a minute later, so search engines visit it sooner; and Yandex is no longer supported. Version 0.32.0: Google Search Console in the admin: the clicks, impressions, CTR and position of the site with its top queries and pages on a page of the SEO menu, and those of each post in its SEO box, read with the key of a service account of Google. Version 0.31.0: the Integrations tab: codes of webmaster tools on the home page, taken from Yoast SEO, Rank Math and All in One SEO, and the tags of Google Analytics, Google Tag Manager, Meta Pixel and TikTok Pixel, loaded on the visitor's first move and waiting for consent when asked. Version 0.30.0: the description made from the text of a post and the length checks of the content analysis go by the width search results give, not by a number of characters. Version 0.29.0: alt texts and titles of images from their names, on upload and in bulk editing for the images already uploaded. Version 0.28.0: Local SEO: the type of the organization, its address, phone, opening hours and place on the map in the Schema graph, taken from Rank Math, Yoast SEO, All in One SEO or the theme. Version 0.27.0: JSON-LD of its own for a post or a term, added to its graph. Version 0.26.0: the type of page and of article of each post and post type, and FAQ pages from the questions and answers of theme blocks, accordions or the new block Questions and answers. Version 0.25.0: Schema structured data, one JSON-LD graph of the site, whom it represents, the page, the article and the breadcrumb trail, in the mode Auto silent where the theme prints its own. Version 0.24.0: bulk editing of SEO titles and descriptions in a table, for whoever edits the SEO fields. Version 0.23.0: readability of the text with a score of its own, and a column with the SEO and readability scores in the lists of posts. Version 0.22.0: the import takes the keyphrases of Yoast SEO, Rank Math and All in One SEO too. Version 0.21.0: content analysis in the SEO block of posts: a focus keyphrase and more, checks of the page for them and a score. Version 0.20.0: groundwork for the content analysis: Simple SEO reads the text of a page from any editor, ACF and Builder blocks included. Version 0.19.0: a search result preview above the SEO fields of posts and terms, on a computer and on a phone, redone as you type. Version 0.18.0: the Import tab takes over the settings and the SEO fields of All in One SEO too, and removes what AIOSEO left in the database. Version 0.17.0: the Import tab takes over the settings and the SEO fields of Rank Math too, and removes what Rank Math left in the database. Version 0.16.0: the Import tab also removes what Yoast SEO left in the database once its data is imported, part by part, after a backup is confirmed. Version 0.15.0: the Import tab takes over the settings of Yoast SEO and the SEO fields of posts and terms, leaving Simple SEO's own values as they are. Version 0.14.0: the Yoast SEO post meta themes read and write (_yoast_wpseo_title, _yoast_wpseo_metadesc and the like) is Simple SEO's own fields. Version 0.13.0: the Yoast SEO filters themes hook into (title, description, Open Graph, robots, breadcrumbs, sitemaps) change Simple SEO's output. Version 0.12.0: themes made for Yoast SEO keep working without it: wpseo_replace_vars(), yoast_breadcrumb() and WPSEO_Primary_Term are answered by Simple SEO. Version 0.11.0: llms.txt for AI assistants, built from the pages search engines may show, one for each language under wp-loc. Version 0.10.0: the Clean-up tab removes the WordPress version, shortlink, discovery links, emoji script and feed links from pages, each by its own switch. Version 0.9.0: robots.txt and .htaccess edited on the Files tab, with a history of versions; a .htaccess that takes the site down is put back at once. Version 0.8.0: breadcrumbs for themes (PHP, Twig, shortcode) with their own tab, and the primary category of a post. Version 0.7.0: XML sitemap at the addresses Yoast SEO used, a sitemap for each language under wp-loc. Version 0.6.0: settings for the home page, the 404 page and password-protected content. Version 0.5.0: Open Graph and X card. Version 0.4.0: canonical address, noindex and nofollow. Version 0.3.0: page title and meta description from fields and templates. While another SEO plugin is active, nothing is printed."
-msgstr "Версія 0.62.0: карта новин для Google News із записами за останні дві доби та відео YouTube, вбудовані в записи, у графі Schema (VideoObject) — кожне вмикається в налаштуваннях. Версія 0.61.0: вигляд посилання на сторінку у Facebook та X над полями соцмереж у SEO-блоці записів і термінів — оновлюється під час набору й зі зміною зображення, з поясненням, звідки зображення, і попередженням, коли його немає або воно замале. Версія 0.60.0: панель Simple SEO в боковій колонці блокового редактора (SEO-оцінка й оцінка читабельності, сторінка, прихована від пошуковиків, що виправити насамперед і кнопка, що відкриває SEO-блок), а перед публікацією — усе, що варто виправити. Версія 0.59.0: більше з Search Console — SEO-блок запису показує, як Google його індексує (в індексі чи ні й чому, останнє сканування, обрана Google канонічна адреса, карти сайту, розширені результати, посилання на перевірку), а сторінка Search Console показує запити майже в топі (позиції 8–20) і сторінки, що втрачають кліки. Версія 0.58.0: власні редиректи, що вмикаються в налаштуваннях, — з адреси, що веде в нікуди, туди, куди сторінка переїхала, або все під шляхом, з кодом 301, 302, 307, 308, 410 чи 451, — їх роблять на сторінці меню SEO або в один клік зі списку 404, а ще їх залишає опублікований запис, сторінка чи термін, чия адреса змінилася; неактивні, поки тема має власні редиректи. Версія 0.57.1: на сайті зі статичною головною без сторінки записів хлібні крихти рубрики більше не ставлять перед нею запис. Версія 0.57.0: змінні в полях — плашки з тим, що вони дадуть на сторінці. Версія 0.56.0: перемикач комп'ютера й телефона в сніпеті — пігулка з іконками. Версія 0.55.0: поля SEO-блоку однакової ширини й з однаковими відступами. Версія 0.54.0: розділи SEO-блоку — один акордеон, відкритий лише один розділ. Версія 0.53.0: SEO-блок запису згорнуто в розділи. Версія 0.52.0: запити з пошуку ключових слів можна завантажити таблицею CSV або списком TXT. Версія 0.51.0: обсяги, конкуренція й ціна кліку запитів із Keyword Planner у Google Ads, безкоштовно. Версія 0.50.0: обсяги, складність, ціна кліку й Google Trends запитів із DataForSEO. Версія 0.49.0: пошук ключових слів — запити навколо фрази з підказок Google і Search Console, питання й теми, а також структура статті через AI. Версія 0.48.0: групи налаштувань згортаються, меню гортається разом зі сторінкою, а вкладка AI відкривається одразу. Версія 0.47.0: налаштування в групах у меню ліворуч, підвкладки згори, на білому тлі. Версія 0.46.0: менше запитів до бази на сайті й в адмінці. Версія 0.45.0: Markdown-версії сторінок для ШІ-асистентів і агентів (llmstxt.org), вмикаються на вкладці llms.txt, для кожного типу сторінок — зі своїми частинами; сторінки й llms.txt посилаються на них. Версія 0.44.0: магазин WooCommerce бере SEO-поля й назву своєї сторінки; хлібні крихти товарів ідуть через магазин і категорії; кошик, оформлення, акаунт і приховані товари — поза пошуком і картами сайту. Версія 0.43.0: товари WooCommerce у графі Schema (власні дані товару WooCommerce, пов'язані зі сторінкою, продавцем і брендом) і в Open Graph; політика повернень магазину. Версія 0.42.0: AI пише alt-тексти зображень за тим, що бачить на них: кнопка в медіатеці, порожні — в масовому редагуванні, а кожне нове зображення — у фоні. Версія 0.41.0: SEO-блок пише SEO-заголовок, мета-опис і основну ключову фразу за допомогою AI — через провайдера, підключеного в Налаштування → Підключення; змінні шаблону лишаються. Версія 0.40.0: SEO-блок підказує внутрішні посилання — інші сторінки цього сайту, які текст згадує їхньою ключовою фразою чи назвою, але ще не посилається на них. Версія 0.39.0: аудит показує сторінки, на які не посилається жодна інша. Версія 0.38.0: аудит перевіряє й посилання на сторінках — на цей сайт та інші: биті, посилання цього сайту з переспрямуванням, а ті, що не відповіли, — знову через день. Версія 0.37.0: аудит сторінок карти сайту такими, як їх бачить відвідувач: заголовки й описи, яких немає або які повторюються, заголовки H1, зображення без alt-тексту, канонічні адреси, noindex і сторінки, що не відкриваються, — у фоні, на сторінці меню SEO. Версія 0.36.0: монітор ненайдених сторінок: адреси, що відповідають 404, скільки разів і звідки прийшли відвідувачі, без IP-адрес, на сторінці меню SEO, і чернетка редиректу теми WP Base з однієї в один клік. Версія 0.35.0: інструменти для AI-агентів через Simple MCP: SEO-поля записів і термінів, сторінки без власного заголовка чи опису, аналіз, Search Console, налаштування та IndexNow. Версія 0.34.0: команди WP-CLI (wp simple-seo) для SEO-полів записів і термінів, аналізу, імпорту та IndexNow, а SEO-поля кожного типу записів і таксономії — в REST API. Версія 0.33.0: IndexNow — опубліковану, змінену, перенесену чи зняту сторінку за хвилину надсилаємо до Bing, щоб пошуковики прийшли на неї раніше; Яндекс більше не підтримується. Версія 0.32.0: Google Search Console в адмінці — кліки, покази, CTR і позиція сайту з найчастішими запитами й найпопулярнішими сторінками на сторінці меню SEO, а також дані кожного запису в його SEO-блоці; читаються ключем сервісного акаунта Google. Версія 0.31.0: вкладка «Інтеграції» — коди вебмайстрів на головній з перенесенням із Yoast SEO, Rank Math і All in One SEO та теги Google Analytics, Google Tag Manager, Meta Pixel і TikTok Pixel, що вантажаться на перший рух відвідувача й за потреби чекають згоди. Версія 0.30.0: опис, зроблений із тексту запису, і перевірки довжини в аналізі контенту враховують ширину, яку дає пошукова видача, а не кількість символів. Версія 0.29.0: alt-тексти й заголовки зображень з їхніх назв — під час завантаження й у масовому редагуванні для вже завантажених. Версія 0.28.0: локальне SEO — тип організації, її адреса, телефон, години роботи й місце на карті в графі Schema, з перенесенням із Rank Math, Yoast SEO, All in One SEO чи теми. Версія 0.27.0: власна JSON-LD розмітка запису чи терміна, що додається до його графа. Версія 0.26.0: тип сторінки й статті кожного запису й типу записів, сторінки FAQ із питань і відповідей блоків теми, акордеонів або нового блоку «Питання й відповіді». Версія 0.25.0: структуровані дані Schema — один граф JSON-LD: сайт, кого він представляє, сторінка, стаття й хлібні крихти; у режимі «Авто» мовчить там, де тема друкує свій. Версія 0.24.0: масове редагування SEO-заголовків і описів у таблиці — для всіх, хто редагує SEO-поля. Версія 0.23.0: читабельність тексту з власною оцінкою та колонка з SEO-оцінкою й оцінкою читабельності в списках записів. Версія 0.22.0: імпорт переносить також ключові фрази з Yoast SEO, Rank Math і All in One SEO. Версія 0.21.0: аналіз контенту в SEO-блоці записів — основна й додаткові ключові фрази, перевірки сторінки на них і оцінка. Версія 0.20.0: основа для аналізу контенту — Simple SEO читає текст сторінки з будь-якого редактора, разом із блоками ACF і Builder. Версія 0.19.0: над SEO-полями записів і термінів — вигляд сторінки в пошуковій видачі, на комп'ютері й на телефоні, що оновлюється під час набору. Версія 0.18.0: вкладка «Імпорт» переносить налаштування й SEO-поля також з All in One SEO і прибирає з бази те, що лишилося від AIOSEO. Версія 0.17.0: вкладка «Імпорт» переносить налаштування й SEO-поля також із Rank Math і прибирає з бази те, що лишилося від Rank Math. Версія 0.16.0: вкладка «Імпорт» також прибирає з бази те, що лишив Yoast SEO, після імпорту його даних — частинами й після підтвердження резервної копії. Версія 0.15.0: вкладка «Імпорт» переносить налаштування Yoast SEO і SEO-поля записів і термінів, лишаючи власні значення Simple SEO як є. Версія 0.14.0: мета записів Yoast SEO, яку теми читають і пишуть (_yoast_wpseo_title, _yoast_wpseo_metadesc тощо), — це власні поля Simple SEO. Версія 0.13.0: фільтри Yoast SEO, якими користуються теми (заголовок, опис, Open Graph, robots, хлібні крихти, карти сайту), змінюють вивід Simple SEO. Версія 0.12.0: теми, зроблені під Yoast SEO, працюють і без нього: wpseo_replace_vars(), yoast_breadcrumb() і WPSEO_Primary_Term обслуговує Simple SEO. Версія 0.11.0: llms.txt для ШІ-асистентів зі сторінок, які можуть показувати пошуковики, окремий для кожної мови з wp-loc. Версія 0.10.0: вкладка «Чистка коду» прибирає зі сторінок версію WordPress, коротке посилання, службові посилання, скрипт емодзі й посилання на стрічки — кожне окремим перемикачем. Версія 0.9.0: robots.txt і .htaccess редагуються на вкладці «Файли», з історією версій; .htaccess, що кладе сайт, одразу повертається назад. Версія 0.8.0: хлібні крихти для тем (PHP, Twig, шорткод) з власною вкладкою та основна рубрика запису. Версія 0.7.0: XML-карта сайту за адресами, якими користувався Yoast SEO, окрема для кожної мови з wp-loc. Версія 0.6.0: налаштування головної, сторінки 404 і вмісту, захищеного паролем. Версія 0.5.0: Open Graph і картка X. Версія 0.4.0: канонічна адреса, noindex і nofollow. Версія 0.3.0: заголовок сторінки й мета-опис із полів і шаблонів. Поки активний інший SEO-плагін, нічого не виводиться."
+msgid "Version 0.63.0: all the settings in one JSON file, to download and to import on another site (the Settings file tab, wp simple-seo settings). Version 0.62.0: a Google News sitemap of the posts of the last two days, and the YouTube videos embedded in posts in the Schema graph (VideoObject), each switched on in the settings. Version 0.61.0: how a link to the page looks when shared on Facebook and X, above the social fields of the SEO block of posts and terms, redone as you type and as the image changes, with where the image comes from and a warning when there is none or it is small. Version 0.60.0: a panel of Simple SEO in the sidebar of the block editor (the SEO and readability scores, a page hidden from search engines, what to fix first and a button that opens the SEO block) and, before publishing, all there is to fix. Version 0.59.0: more of Search Console — the SEO box of a post shows how Google indexes it (in the index or not and why, the last crawl, the canonical Google chose, sitemaps, rich results, a link to the inspection), and the Search Console page lists the queries close to the top (positions 8–20) and the pages losing clicks. Version 0.58.0: redirects of its own, switched on in the settings — from an address that leads nowhere to where it moved, or everything under a path, with 301, 302, 307, 308, 410 or 451 — made on a page of the SEO menu or from the list of 404s in a click, and left by a published post, page or term whose address changes; greyed out while the theme has redirects of its own. Version 0.57.1: on a site with a static front page and no posts page, the breadcrumbs of a category no longer put a post before it. Version 0.57.0: the variables in the fields shown as chips with what they become on the page. Version 0.56.0: the desktop and mobile switch of the preview as a pill of icons. Version 0.55.0: the fields of the SEO block in one width and one spacing. Version 0.54.0: the sections of the SEO block as one accordion, one open at a time. Version 0.53.0: the SEO block of a post in sections that fold. Version 0.52.0: the searches of the keyword research to download as a CSV table or a TXT list. Version 0.51.0: volumes, competition and cost per click of the searches from the Keyword Planner of Google Ads, free. Version 0.50.0: volumes, difficulty, cost per click and Google Trends of the searches from DataForSEO. Version 0.49.0: keyword research — the searches around a phrase from Google’s suggestions and Search Console, its questions and topics, and the structure of an article by the AI. Version 0.48.0: the groups of the settings fold, the menu scrolls with the page, and the AI tab opens at once. Version 0.47.0: the settings in groups in a menu on the left, sub-tabs on top, on a white panel. Version 0.46.0: fewer queries to the database on the site and in the admin. Version 0.45.0: Markdown versions of pages for AI assistants and agents (llmstxt.org), switched on in the llms.txt tab, each kind of page with its parts; pages and llms.txt link to them. Version 0.44.0: the WooCommerce shop takes the SEO fields and title of its page; the trails of products go through the shop and their categories; the cart, the checkout and the account and hidden products are out of search and the sitemaps. Version 0.43.0: WooCommerce products in the Schema graph (WooCommerce’s own product data tied to the page, the seller and the brand) and in Open Graph; the return policy of the shop. Version 0.42.0: AI writes the alt texts of images from what it sees in them: a button in the media library, the empty ones in bulk editing, and each new image in the background. Version 0.41.0: the SEO block writes the SEO title, the meta description and the focus keyphrase with AI, through the provider connected in Settings → Connectors; the variables of the template stay. Version 0.40.0: the SEO block suggests internal links: the other pages of this site that the text mentions by their keyphrase or title, without a link to them yet. Version 0.39.0: the audit lists the pages no other page links to. Version 0.38.0: the audit checks the links on the pages too, on this site and elsewhere: the broken ones, the links of this site that redirect, and a check a day later of those that did not answer. Version 0.37.0: an audit of the pages of the sitemap as a visitor sees them: titles and descriptions missing or the same, H1 headings, images without alt text, canonical addresses, noindex and pages that do not open, in the background on a page of the SEO menu. Version 0.36.0: a monitor of pages not found: the addresses that answer 404, how many times and where the visitors came from, without IP addresses, on a page of the SEO menu, and a draft redirect of the WP Base theme from one in a click. Version 0.35.0: tools for AI agents through Simple MCP: the SEO fields of posts and terms, the pages without a title or description of their own, the analysis, Search Console, the settings and IndexNow. Version 0.34.0: WP-CLI commands (wp simple-seo) for the SEO fields of posts and terms, the analysis, the imports and IndexNow, and the SEO fields of every post type and taxonomy in the REST API. Version 0.33.0: IndexNow: a page published, changed, moved or taken down is sent to Bing a minute later, so search engines visit it sooner; and Yandex is no longer supported. Version 0.32.0: Google Search Console in the admin: the clicks, impressions, CTR and position of the site with its top queries and pages on a page of the SEO menu, and those of each post in its SEO box, read with the key of a service account of Google. Version 0.31.0: the Integrations tab: codes of webmaster tools on the home page, taken from Yoast SEO, Rank Math and All in One SEO, and the tags of Google Analytics, Google Tag Manager, Meta Pixel and TikTok Pixel, loaded on the visitor's first move and waiting for consent when asked. Version 0.30.0: the description made from the text of a post and the length checks of the content analysis go by the width search results give, not by a number of characters. Version 0.29.0: alt texts and titles of images from their names, on upload and in bulk editing for the images already uploaded. Version 0.28.0: Local SEO: the type of the organization, its address, phone, opening hours and place on the map in the Schema graph, taken from Rank Math, Yoast SEO, All in One SEO or the theme. Version 0.27.0: JSON-LD of its own for a post or a term, added to its graph. Version 0.26.0: the type of page and of article of each post and post type, and FAQ pages from the questions and answers of theme blocks, accordions or the new block Questions and answers. Version 0.25.0: Schema structured data, one JSON-LD graph of the site, whom it represents, the page, the article and the breadcrumb trail, in the mode Auto silent where the theme prints its own. Version 0.24.0: bulk editing of SEO titles and descriptions in a table, for whoever edits the SEO fields. Version 0.23.0: readability of the text with a score of its own, and a column with the SEO and readability scores in the lists of posts. Version 0.22.0: the import takes the keyphrases of Yoast SEO, Rank Math and All in One SEO too. Version 0.21.0: content analysis in the SEO block of posts: a focus keyphrase and more, checks of the page for them and a score. Version 0.20.0: groundwork for the content analysis: Simple SEO reads the text of a page from any editor, ACF and Builder blocks included. Version 0.19.0: a search result preview above the SEO fields of posts and terms, on a computer and on a phone, redone as you type. Version 0.18.0: the Import tab takes over the settings and the SEO fields of All in One SEO too, and removes what AIOSEO left in the database. Version 0.17.0: the Import tab takes over the settings and the SEO fields of Rank Math too, and removes what Rank Math left in the database. Version 0.16.0: the Import tab also removes what Yoast SEO left in the database once its data is imported, part by part, after a backup is confirmed. Version 0.15.0: the Import tab takes over the settings of Yoast SEO and the SEO fields of posts and terms, leaving Simple SEO's own values as they are. Version 0.14.0: the Yoast SEO post meta themes read and write (_yoast_wpseo_title, _yoast_wpseo_metadesc and the like) is Simple SEO's own fields. Version 0.13.0: the Yoast SEO filters themes hook into (title, description, Open Graph, robots, breadcrumbs, sitemaps) change Simple SEO's output. Version 0.12.0: themes made for Yoast SEO keep working without it: wpseo_replace_vars(), yoast_breadcrumb() and WPSEO_Primary_Term are answered by Simple SEO. Version 0.11.0: llms.txt for AI assistants, built from the pages search engines may show, one for each language under wp-loc. Version 0.10.0: the Clean-up tab removes the WordPress version, shortlink, discovery links, emoji script and feed links from pages, each by its own switch. Version 0.9.0: robots.txt and .htaccess edited on the Files tab, with a history of versions; a .htaccess that takes the site down is put back at once. Version 0.8.0: breadcrumbs for themes (PHP, Twig, shortcode) with their own tab, and the primary category of a post. Version 0.7.0: XML sitemap at the addresses Yoast SEO used, a sitemap for each language under wp-loc. Version 0.6.0: settings for the home page, the 404 page and password-protected content. Version 0.5.0: Open Graph and X card. Version 0.4.0: canonical address, noindex and nofollow. Version 0.3.0: page title and meta description from fields and templates. While another SEO plugin is active, nothing is printed."
+msgstr "Версія 0.63.0: усі налаштування в одному файлі JSON — завантажити та імпортувати на іншому сайті (вкладка «Файл налаштувань», wp simple-seo settings). Версія 0.62.0: карта новин для Google News із записами за останні дві доби та відео YouTube, вбудовані в записи, у графі Schema (VideoObject) — кожне вмикається в налаштуваннях. Версія 0.61.0: вигляд посилання на сторінку у Facebook та X над полями соцмереж у SEO-блоці записів і термінів — оновлюється під час набору й зі зміною зображення, з поясненням, звідки зображення, і попередженням, коли його немає або воно замале. Версія 0.60.0: панель Simple SEO в боковій колонці блокового редактора (SEO-оцінка й оцінка читабельності, сторінка, прихована від пошуковиків, що виправити насамперед і кнопка, що відкриває SEO-блок), а перед публікацією — усе, що варто виправити. Версія 0.59.0: більше з Search Console — SEO-блок запису показує, як Google його індексує (в індексі чи ні й чому, останнє сканування, обрана Google канонічна адреса, карти сайту, розширені результати, посилання на перевірку), а сторінка Search Console показує запити майже в топі (позиції 8–20) і сторінки, що втрачають кліки. Версія 0.58.0: власні редиректи, що вмикаються в налаштуваннях, — з адреси, що веде в нікуди, туди, куди сторінка переїхала, або все під шляхом, з кодом 301, 302, 307, 308, 410 чи 451, — їх роблять на сторінці меню SEO або в один клік зі списку 404, а ще їх залишає опублікований запис, сторінка чи термін, чия адреса змінилася; неактивні, поки тема має власні редиректи. Версія 0.57.1: на сайті зі статичною головною без сторінки записів хлібні крихти рубрики більше не ставлять перед нею запис. Версія 0.57.0: змінні в полях — плашки з тим, що вони дадуть на сторінці. Версія 0.56.0: перемикач комп'ютера й телефона в сніпеті — пігулка з іконками. Версія 0.55.0: поля SEO-блоку однакової ширини й з однаковими відступами. Версія 0.54.0: розділи SEO-блоку — один акордеон, відкритий лише один розділ. Версія 0.53.0: SEO-блок запису згорнуто в розділи. Версія 0.52.0: запити з пошуку ключових слів можна завантажити таблицею CSV або списком TXT. Версія 0.51.0: обсяги, конкуренція й ціна кліку запитів із Keyword Planner у Google Ads, безкоштовно. Версія 0.50.0: обсяги, складність, ціна кліку й Google Trends запитів із DataForSEO. Версія 0.49.0: пошук ключових слів — запити навколо фрази з підказок Google і Search Console, питання й теми, а також структура статті через AI. Версія 0.48.0: групи налаштувань згортаються, меню гортається разом зі сторінкою, а вкладка AI відкривається одразу. Версія 0.47.0: налаштування в групах у меню ліворуч, підвкладки згори, на білому тлі. Версія 0.46.0: менше запитів до бази на сайті й в адмінці. Версія 0.45.0: Markdown-версії сторінок для ШІ-асистентів і агентів (llmstxt.org), вмикаються на вкладці llms.txt, для кожного типу сторінок — зі своїми частинами; сторінки й llms.txt посилаються на них. Версія 0.44.0: магазин WooCommerce бере SEO-поля й назву своєї сторінки; хлібні крихти товарів ідуть через магазин і категорії; кошик, оформлення, акаунт і приховані товари — поза пошуком і картами сайту. Версія 0.43.0: товари WooCommerce у графі Schema (власні дані товару WooCommerce, пов'язані зі сторінкою, продавцем і брендом) і в Open Graph; політика повернень магазину. Версія 0.42.0: AI пише alt-тексти зображень за тим, що бачить на них: кнопка в медіатеці, порожні — в масовому редагуванні, а кожне нове зображення — у фоні. Версія 0.41.0: SEO-блок пише SEO-заголовок, мета-опис і основну ключову фразу за допомогою AI — через провайдера, підключеного в Налаштування → Підключення; змінні шаблону лишаються. Версія 0.40.0: SEO-блок підказує внутрішні посилання — інші сторінки цього сайту, які текст згадує їхньою ключовою фразою чи назвою, але ще не посилається на них. Версія 0.39.0: аудит показує сторінки, на які не посилається жодна інша. Версія 0.38.0: аудит перевіряє й посилання на сторінках — на цей сайт та інші: биті, посилання цього сайту з переспрямуванням, а ті, що не відповіли, — знову через день. Версія 0.37.0: аудит сторінок карти сайту такими, як їх бачить відвідувач: заголовки й описи, яких немає або які повторюються, заголовки H1, зображення без alt-тексту, канонічні адреси, noindex і сторінки, що не відкриваються, — у фоні, на сторінці меню SEO. Версія 0.36.0: монітор ненайдених сторінок: адреси, що відповідають 404, скільки разів і звідки прийшли відвідувачі, без IP-адрес, на сторінці меню SEO, і чернетка редиректу теми WP Base з однієї в один клік. Версія 0.35.0: інструменти для AI-агентів через Simple MCP: SEO-поля записів і термінів, сторінки без власного заголовка чи опису, аналіз, Search Console, налаштування та IndexNow. Версія 0.34.0: команди WP-CLI (wp simple-seo) для SEO-полів записів і термінів, аналізу, імпорту та IndexNow, а SEO-поля кожного типу записів і таксономії — в REST API. Версія 0.33.0: IndexNow — опубліковану, змінену, перенесену чи зняту сторінку за хвилину надсилаємо до Bing, щоб пошуковики прийшли на неї раніше; Яндекс більше не підтримується. Версія 0.32.0: Google Search Console в адмінці — кліки, покази, CTR і позиція сайту з найчастішими запитами й найпопулярнішими сторінками на сторінці меню SEO, а також дані кожного запису в його SEO-блоці; читаються ключем сервісного акаунта Google. Версія 0.31.0: вкладка «Інтеграції» — коди вебмайстрів на головній з перенесенням із Yoast SEO, Rank Math і All in One SEO та теги Google Analytics, Google Tag Manager, Meta Pixel і TikTok Pixel, що вантажаться на перший рух відвідувача й за потреби чекають згоди. Версія 0.30.0: опис, зроблений із тексту запису, і перевірки довжини в аналізі контенту враховують ширину, яку дає пошукова видача, а не кількість символів. Версія 0.29.0: alt-тексти й заголовки зображень з їхніх назв — під час завантаження й у масовому редагуванні для вже завантажених. Версія 0.28.0: локальне SEO — тип організації, її адреса, телефон, години роботи й місце на карті в графі Schema, з перенесенням із Rank Math, Yoast SEO, All in One SEO чи теми. Версія 0.27.0: власна JSON-LD розмітка запису чи терміна, що додається до його графа. Версія 0.26.0: тип сторінки й статті кожного запису й типу записів, сторінки FAQ із питань і відповідей блоків теми, акордеонів або нового блоку «Питання й відповіді». Версія 0.25.0: структуровані дані Schema — один граф JSON-LD: сайт, кого він представляє, сторінка, стаття й хлібні крихти; у режимі «Авто» мовчить там, де тема друкує свій. Версія 0.24.0: масове редагування SEO-заголовків і описів у таблиці — для всіх, хто редагує SEO-поля. Версія 0.23.0: читабельність тексту з власною оцінкою та колонка з SEO-оцінкою й оцінкою читабельності в списках записів. Версія 0.22.0: імпорт переносить також ключові фрази з Yoast SEO, Rank Math і All in One SEO. Версія 0.21.0: аналіз контенту в SEO-блоці записів — основна й додаткові ключові фрази, перевірки сторінки на них і оцінка. Версія 0.20.0: основа для аналізу контенту — Simple SEO читає текст сторінки з будь-якого редактора, разом із блоками ACF і Builder. Версія 0.19.0: над SEO-полями записів і термінів — вигляд сторінки в пошуковій видачі, на комп'ютері й на телефоні, що оновлюється під час набору. Версія 0.18.0: вкладка «Імпорт» переносить налаштування й SEO-поля також з All in One SEO і прибирає з бази те, що лишилося від AIOSEO. Версія 0.17.0: вкладка «Імпорт» переносить налаштування й SEO-поля також із Rank Math і прибирає з бази те, що лишилося від Rank Math. Версія 0.16.0: вкладка «Імпорт» також прибирає з бази те, що лишив Yoast SEO, після імпорту його даних — частинами й після підтвердження резервної копії. Версія 0.15.0: вкладка «Імпорт» переносить налаштування Yoast SEO і SEO-поля записів і термінів, лишаючи власні значення Simple SEO як є. Версія 0.14.0: мета записів Yoast SEO, яку теми читають і пишуть (_yoast_wpseo_title, _yoast_wpseo_metadesc тощо), — це власні поля Simple SEO. Версія 0.13.0: фільтри Yoast SEO, якими користуються теми (заголовок, опис, Open Graph, robots, хлібні крихти, карти сайту), змінюють вивід Simple SEO. Версія 0.12.0: теми, зроблені під Yoast SEO, працюють і без нього: wpseo_replace_vars(), yoast_breadcrumb() і WPSEO_Primary_Term обслуговує Simple SEO. Версія 0.11.0: llms.txt для ШІ-асистентів зі сторінок, які можуть показувати пошуковики, окремий для кожної мови з wp-loc. Версія 0.10.0: вкладка «Чистка коду» прибирає зі сторінок версію WordPress, коротке посилання, службові посилання, скрипт емодзі й посилання на стрічки — кожне окремим перемикачем. Версія 0.9.0: robots.txt і .htaccess редагуються на вкладці «Файли», з історією версій; .htaccess, що кладе сайт, одразу повертається назад. Версія 0.8.0: хлібні крихти для тем (PHP, Twig, шорткод) з власною вкладкою та основна рубрика запису. Версія 0.7.0: XML-карта сайту за адресами, якими користувався Yoast SEO, окрема для кожної мови з wp-loc. Версія 0.6.0: налаштування головної, сторінки 404 і вмісту, захищеного паролем. Версія 0.5.0: Open Graph і картка X. Версія 0.4.0: канонічна адреса, noindex і nofollow. Версія 0.3.0: заголовок сторінки й мета-опис із полів і шаблонів. Поки активний інший SEO-плагін, нічого не виводиться."
 
 #: includes/class-simple-seo-google-ads.php:85
 msgid "Google Ads is not connected: choose the key of a service account on the Keyword research tab."
@@ -1368,6 +1384,7 @@ msgid "Google Ads answered %1$s: %2$s"
 msgstr "Google Ads відповів %1$s: %2$s"
 
 #: includes/class-simple-seo-import.php:39
+#: includes/views/tab-transfer.php:32
 msgid "Import"
 msgstr "Імпорт"
 
@@ -3266,6 +3283,53 @@ msgstr "Таксономії"
 #: includes/class-simple-seo-titles.php:313
 msgid "Archives and search"
 msgstr "Архіви й пошук"
+
+#: includes/class-simple-seo-transfer.php:41
+#: includes/views/tab-transfer.php:37
+msgid "Settings file"
+msgstr "Файл налаштувань"
+
+#: includes/class-simple-seo-transfer.php:267
+msgid "Choose a settings file to import."
+msgstr "Оберіть файл налаштувань для імпорту."
+
+#: includes/class-simple-seo-transfer.php:268
+msgid "This is not a settings file of Simple SEO: nothing was changed."
+msgstr "Це не файл налаштувань Simple SEO: нічого не змінено."
+
+#. translators: 1: address of the site the file comes from, 2: version of Simple SEO there, 3: number of parts of the settings.
+#: includes/class-simple-seo-transfer.php:282
+#, php-format
+msgid "The settings of %1$s (Simple SEO %2$s) are imported: %3$s parts."
+msgstr "Налаштування %1$s (Simple SEO %2$s) імпортовано, частин: %3$s."
+
+#. translators: %s: language codes.
+#: includes/class-simple-seo-transfer.php:290
+#, php-format
+msgid "Also the texts of the languages: %s."
+msgstr "А також тексти мов: %s."
+
+#. translators: %s: language codes.
+#: includes/class-simple-seo-transfer.php:294
+#, php-format
+msgid "Left out, as the site has no such languages: %s."
+msgstr "Пропущено, бо на сайті немає таких мов: %s."
+
+#. translators: %s: files of images.
+#: includes/class-simple-seo-transfer.php:298
+#, php-format
+msgid "Images not found in the Media Library, so left empty: %s. Upload them and choose them again."
+msgstr "Цих зображень немає в медіатеці, тож поля лишилися порожніми: %s. Завантажте їх і оберіть знову."
+
+#. translators: %s: user logins.
+#: includes/class-simple-seo-transfer.php:302
+#, php-format
+msgid "No user with the login %s here, so the person of Schema is not chosen."
+msgstr "На цьому сайті немає користувача з логіном %s, тож особу для Schema не вибрано."
+
+#: includes/class-simple-seo-transfer.php:304
+msgid "The connections of Search Console, DataForSEO and Google Ads and the IndexNow key stay as this site had them."
+msgstr "Підключення Search Console, DataForSEO і Google Ads та ключ IndexNow лишилися такими, як були на цьому сайті."
 
 #: includes/class-simple-seo-variables.php:50
 msgid "title"
@@ -5613,6 +5677,26 @@ msgstr "Головна сторінка, сторінка 404 і вміст, з�
 #: includes/views/tab-titles.php:54
 msgid "Goes where a template says {sep}."
 msgstr "Стоїть там, де в шаблоні {sep}."
+
+#: includes/views/tab-transfer.php:25
+msgid "Export"
+msgstr "Експорт"
+
+#: includes/views/tab-transfer.php:26
+msgid "All the settings of Simple SEO in one JSON file, to carry them to another site or to keep a copy; with wp-loc, the texts of every language too. The connections of Search Console, DataForSEO and Google Ads and the IndexNow key are not in it: they stay with this site. The SEO fields of posts and terms, the redirects and the reports are not settings and are not in it either."
+msgstr "Усі налаштування Simple SEO в одному файлі JSON — щоб перенести їх на інший сайт або зберегти копію; з wp-loc — і тексти кожної мови. Підключень Search Console, DataForSEO і Google Ads та ключа IndexNow у ньому немає: вони лишаються на цьому сайті. SEO-поля записів і термінів, редиректи та звіти — не налаштування, тож їх у файлі теж немає."
+
+#: includes/views/tab-transfer.php:29
+msgid "Download the settings file"
+msgstr "Завантажити файл налаштувань"
+
+#: includes/views/tab-transfer.php:33
+msgid "The settings of the file take the place of those of this site, tab by tab; a tab the file does not have stays as it is. Images are found in the Media Library by their files, the person of Schema by the login. Download the settings of this site first, to have a way back."
+msgstr "Налаштування з файлу замінюють налаштування цього сайту, вкладка за вкладкою; вкладка, якої у файлі немає, лишається як є. Зображення шукаються в медіатеці за їхніми файлами, особа для Schema — за логіном. Спершу завантажте налаштування цього сайту, щоб мати шлях назад."
+
+#: includes/views/tab-transfer.php:40
+msgid "Import the settings"
+msgstr "Імпортувати налаштування"
 
 #: includes/views/variables.php:22
 msgid "Variables"

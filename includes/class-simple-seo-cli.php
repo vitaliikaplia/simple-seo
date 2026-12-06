@@ -1,8 +1,9 @@
 <?php
 /**
  * WP-CLI commands: wp simple-seo. They do what the screens do — the SEO fields of a post or term,
- * the analysis, the import from another SEO plugin and the removal of its data, IndexNow — with the
- * same code, for whoever runs the site from a shell. Loaded only under WP-CLI.
+ * the analysis, the import from another SEO plugin and the removal of its data, IndexNow, the
+ * settings file — with the same code, for whoever runs the site from a shell. Loaded only under
+ * WP-CLI.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -22,6 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  *     # Take over the data of Yoast SEO.
  *     $ wp simple-seo import yoast
+ *
+ *     # Carry the settings to another site.
+ *     $ wp simple-seo settings export settings.json
  */
 final class Simple_SEO_CLI {
 	/** The plugins of the import by their names in a command. */
@@ -34,11 +38,13 @@ final class Simple_SEO_CLI {
 	public static function register(): void {
 		require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-cli-fields.php';
 		require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-cli-indexnow.php';
+		require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-cli-settings.php';
 
 		WP_CLI::add_command( 'simple-seo', self::class );
 		WP_CLI::add_command( 'simple-seo post', new Simple_SEO_CLI_Fields( 'post' ) );
 		WP_CLI::add_command( 'simple-seo term', new Simple_SEO_CLI_Fields( 'term' ) );
 		WP_CLI::add_command( 'simple-seo indexnow', Simple_SEO_CLI_IndexNow::class );
+		WP_CLI::add_command( 'simple-seo settings', Simple_SEO_CLI_Settings::class );
 	}
 
 	/**
