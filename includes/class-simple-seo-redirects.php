@@ -4,7 +4,8 @@
  * is sent where it moved — one address to another, or everything under a path ("/old/*") to the
  * same place under another one — or answered as gone (410, 451). A page under the SEO menu lists
  * them, the monitor of 404s makes one from an address it counted, and a published post, page or
- * term whose address changes leaves a redirect from the old address to the new one.
+ * term whose address changes leaves a redirect from the old address to the new one. WP-CLI (wp
+ * simple-seo redirects) and the abilities for AI agents list, add, change and delete them too.
  *
  * Off while the theme has redirects of its own (the Redirect rules of WP Base): two sets of rules
  * would answer the same addresses.
@@ -483,6 +484,33 @@ final class Simple_SEO_Redirects {
 		return $id;
 	}
 
+	/**
+	 * Add a rule, or change one by its ID, as WP-CLI and the abilities give it: what is given (from,
+	 * to, code) takes the place of what the rule had; a new one answers 301 unless told otherwise.
+	 *
+	 * @param array<string, mixed> $changes from, to, code.
+	 * @return int|WP_Error The rule's ID.
+	 */
+	public static function put( array $changes, int $id = 0 ) {
+		$row = $id ? self::row( $id ) : array(
+			'source' => '',
+			'target' => '',
+			'code'   => 301,
+		);
+		if ( null === $row ) {
+			return new WP_Error( 'simple_seo_redirect_missing', self::message( 'missing' ) );
+		}
+
+		return self::save(
+			array(
+				'source' => (string) ( $changes['from'] ?? $row['source'] ),
+				'target' => (string) ( $changes['to'] ?? $row['target'] ),
+				'code'   => (int) ( $changes['code'] ?? $row['code'] ),
+			),
+			$id
+		);
+	}
+
 	/** Delete a rule; false when there is none. */
 	public static function delete( int $id ): bool {
 		global $wpdb;
@@ -600,6 +628,34 @@ final class Simple_SEO_Redirects {
 		}
 
 		return $found;
+	}
+
+	/**
+	 * A rule as WP-CLI and the abilities give it, From and To by those names.
+	 *
+	 * @param array<string, mixed> $row As row() and rows() give it, typed.
+	 * @return array{id: int, from: string, to: string, code: int, origin: string, hits: int, last_hit: string, created: string}
+	 */
+	public static function item( array $row ): array {
+		return array(
+			'id'       => $row['id'],
+			'from'     => $row['source'],
+			'to'       => $row['target'],
+			'code'     => $row['code'],
+			'origin'   => $row['origin'],
+			'hits'     => $row['hits'],
+			'last_hit' => $row['last_hit'],
+			'created'  => $row['created'],
+		);
+	}
+
+	/** Why the rules answer nothing now; '' while they answer. */
+	public static function idle(): string {
+		if ( self::theme_rules() ) {
+			return __( 'Your theme already has its own redirects, so those of Simple SEO cannot be switched on.', 'simple-seo' );
+		}
+
+		return self::active() ? '' : __( 'The redirects are switched off on the Redirects tab of the settings: no rule answers until they are switched on.', 'simple-seo' );
 	}
 
 	/**

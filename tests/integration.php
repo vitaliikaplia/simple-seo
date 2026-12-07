@@ -10386,7 +10386,7 @@ MD === $sseo_val,
 	sseo_section( 'WP-CLI' );
 
 	$sseo_vals = array();
-	foreach ( array( 'fields', 'analyze', 'import', 'cleanup', 'post get', 'post update', 'term get', 'term update', 'indexnow status', 'indexnow submit', 'indexnow send', 'settings export', 'settings import' ) as $sseo_name ) {
+	foreach ( array( 'fields', 'analyze', 'import', 'cleanup', 'post get', 'post update', 'term get', 'term update', 'indexnow status', 'indexnow submit', 'indexnow send', 'settings export', 'settings import', 'redirects list', 'redirects add', 'redirects update', 'redirects delete', 'redirects check' ) as $sseo_name ) {
 		$sseo_vals[ $sseo_name ] = is_array( WP_CLI::get_runner()->find_command_to_run( array_merge( array( 'simple-seo' ), explode( ' ', $sseo_name ) ) ) );
 	}
 	sseo_check( 'the commands of wp simple-seo', ! in_array( false, $sseo_vals, true ), $sseo_vals );
@@ -10631,7 +10631,7 @@ MD === $sseo_val,
 	update_option( Simple_SEO_Access::OPTION, Simple_SEO_Access::defaults() );
 	$sseo_ab    = static fn( string $name, $input = null ) => wp_get_ability( $name )->execute( $input );
 	$sseo_code  = static fn( $value ): string => is_wp_error( $value ) ? $value->get_error_code() : 'no error';
-	$sseo_names = array( 'simple-seo/get-fields', 'simple-seo/update-fields', 'simple-seo/find', 'simple-seo/analyze', 'simple-seo/search-console', 'simple-seo/settings', 'simple-seo/indexnow-status', 'simple-seo/indexnow-submit' );
+	$sseo_names = array( 'simple-seo/get-fields', 'simple-seo/update-fields', 'simple-seo/find', 'simple-seo/analyze', 'simple-seo/search-console', 'simple-seo/settings', 'simple-seo/indexnow-status', 'simple-seo/indexnow-submit', 'simple-seo/redirects', 'simple-seo/save-redirect', 'simple-seo/delete-redirect' );
 	$sseo_found = array_values( array_filter( array_map( static fn( WP_Ability $ability ): string => $ability->get_name(), wp_get_abilities() ), static fn( string $name ): bool => str_starts_with( $name, 'simple-seo/' ) ) );
 	$sseo_notes = array();
 	foreach ( $sseo_names as $sseo_name ) {
@@ -10648,7 +10648,7 @@ MD === $sseo_val,
 		) : 'missing';
 	}
 	sseo_check(
-		'eight abilities in the category Simple SEO, each for MCP, with a label, a description an MCP server keeps whole, every argument described and no other taken; which read, overwrite, repeat',
+		'eleven abilities in the category Simple SEO, each for MCP, with a label, a description an MCP server keeps whole, every argument described and no other taken; which read, overwrite, repeat',
 		$sseo_names === $sseo_found && wp_get_ability_category( Simple_SEO_Abilities::CATEGORY ) instanceof WP_Ability_Category && 'Simple SEO' === wp_get_ability_category( Simple_SEO_Abilities::CATEGORY )->get_label()
 			&& array(
 				'simple-seo/get-fields'      => array( 'simple-seo', true, 'r-i', true, true, true ),
@@ -10659,6 +10659,9 @@ MD === $sseo_val,
 				'simple-seo/settings'        => array( 'simple-seo', true, 'r-i', true, true, true ),
 				'simple-seo/indexnow-status' => array( 'simple-seo', true, 'r-i', true, true, true ),
 				'simple-seo/indexnow-submit' => array( 'simple-seo', true, '---', true, true, true ),
+				'simple-seo/redirects'       => array( 'simple-seo', true, 'r-i', true, true, true ),
+				'simple-seo/save-redirect'   => array( 'simple-seo', true, '-di', true, true, true ),
+				'simple-seo/delete-redirect' => array( 'simple-seo', true, '-di', true, true, true ),
 			) === $sseo_notes,
 		array( $sseo_found, $sseo_notes )
 	);
@@ -11818,6 +11821,219 @@ MD === $sseo_val,
 		str_contains( $sseo_html2, 'name="simple_seo_redirects[enabled]" value="1" disabled=\'disabled\'>' ) && str_contains( $sseo_html2, 'name="simple_seo_redirects[moved]" value="1" checked=\'checked\' disabled=\'disabled\'>' ) && ! str_contains( $sseo_html2, 'name="simple_seo_redirects[enabled]" value="0"' )
 			&& str_contains( $sseo_html2, 'Your theme already has its own redirects, so those of Simple SEO cannot be switched on.' ) && ! str_contains( $sseo_html2, esc_url( Simple_SEO_Redirects::page_url() ) ),
 		$sseo_html2
+	);
+
+	// WP-CLI.
+	$sseo_db->query( "TRUNCATE {$sseo_rtable}" );
+	$sseo_changed = array();
+	$sseo_rid     = static fn( string $source ): int => (int) $sseo_db->get_var( $sseo_db->prepare( "SELECT id FROM {$sseo_rtable} WHERE source = %s", $source ) );
+	$sseo_vals    = array(
+		sseo_cli( array( 'simple-seo', 'redirects', 'add', '/CLI-Old/?utm_source=x', '/cli-new/' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'add', '/cli-gone/', '/ignored/' ), array( 'code' => '410' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'add', '/cli-blog/*', '/blog/*' ), array( 'code' => '308' ) ),
+		$sseo_changed,
+	);
+	$sseo_old  = $sseo_rid( '/cli-old' );
+	$sseo_gone = $sseo_rid( '/cli-gone' );
+	$sseo_blog = $sseo_rid( '/cli-blog/*' );
+	sseo_check(
+		'wp simple-seo redirects add: by the key of From, 301 unless told, no To for a page gone; it says what it saved, and each change is announced for page caches',
+		0 === $sseo_vals[0]->return_code && 'Success: Redirect ' . $sseo_old . ' added: /cli-old → /cli-new/ (301).' === $sseo_vals[0]->stdout && '' === $sseo_vals[0]->stderr
+			&& 'Success: Redirect ' . $sseo_gone . ' added: /cli-gone (410).' === $sseo_vals[1]->stdout && '' === ( Simple_SEO_Redirects::row( $sseo_gone )['target'] ?? null )
+			&& 'Success: Redirect ' . $sseo_blog . ' added: /cli-blog/* → /blog/* (308).' === $sseo_vals[2]->stdout && 'manual' === ( Simple_SEO_Redirects::row( $sseo_blog )['origin'] ?? '' )
+			&& array( array( '/cli-old' ), array( '/cli-gone' ), array( '/cli-blog/*' ) ) === $sseo_vals[3],
+		array( $sseo_vals[0]->stdout, $sseo_vals[0]->stderr, $sseo_vals[1]->stdout, $sseo_vals[2]->stdout, $sseo_vals[3] )
+	);
+	$sseo_vals = array(
+		sseo_cli( array( 'simple-seo', 'redirects', 'add', '/cli-old/', '/elsewhere/' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'add', '/', '/x/' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'add', '/cli-self/', '/CLI-Self' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'add', '/cli-none/' ) ),
+		(int) $sseo_db->get_var( "SELECT COUNT(*) FROM {$sseo_rtable}" ),
+	);
+	sseo_check(
+		'wp simple-seo redirects add refused, with why: an address that has one, the home page, an address sent to itself, no To',
+		array( 1, 1, 1, 1 ) === array_column( array_slice( $sseo_vals, 0, 4 ), 'return_code' ) && 'Error: ' . Simple_SEO_Redirects::message( 'exists' ) === $sseo_vals[0]->stderr && 'Error: ' . Simple_SEO_Redirects::message( 'source' ) === $sseo_vals[1]->stderr
+			&& 'Error: ' . Simple_SEO_Redirects::message( 'loop' ) === $sseo_vals[2]->stderr && 'Error: ' . Simple_SEO_Redirects::message( 'target' ) === $sseo_vals[3]->stderr && 3 === $sseo_vals[4],
+		array_map( static fn( $out ) => is_object( $out ) ? $out->stderr : $out, $sseo_vals )
+	);
+	$sseo_vals = array(
+		sseo_cli( array( 'simple-seo', 'redirects', 'update', (string) $sseo_old ), array( 'to' => '/cli-newer/' ) ),
+		Simple_SEO_Redirects::row( $sseo_old ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'update', (string) $sseo_old ), array( 'code' => '410' ) ),
+		Simple_SEO_Redirects::row( $sseo_old ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'update', (string) $sseo_old ), array( 'code' => '302' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'update', (string) $sseo_old ), array( 'code' => '302', 'to' => '/cli-back/', 'from' => '/CLI-Older/' ) ),
+		Simple_SEO_Redirects::row( $sseo_old ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'update', (string) $sseo_old ), array( 'from' => '/cli-gone/' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'update', (string) $sseo_old ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'update', '999999' ), array( 'to' => '/x/' ) ),
+	);
+	sseo_check(
+		'wp simple-seo redirects update: what is given takes the place of what it had, the rest stays; a page gone keeps no To, so a redirect again needs one; refused: an address that has one, nothing to change, no such redirect',
+		'Success: Redirect ' . $sseo_old . ' changed: /cli-old → /cli-newer/ (301).' === $sseo_vals[0]->stdout && '/cli-newer/' === $sseo_vals[1]['target'] && 301 === $sseo_vals[1]['code']
+			&& 'Success: Redirect ' . $sseo_old . ' changed: /cli-old (410).' === $sseo_vals[2]->stdout && '' === $sseo_vals[3]['target']
+			&& 'Error: ' . Simple_SEO_Redirects::message( 'target' ) === $sseo_vals[4]->stderr && 'Success: Redirect ' . $sseo_old . ' changed: /cli-older → /cli-back/ (302).' === $sseo_vals[5]->stdout
+			&& array( '/cli-older', '/cli-back/', 302, 'manual' ) === array( $sseo_vals[6]['source'], $sseo_vals[6]['target'], $sseo_vals[6]['code'], $sseo_vals[6]['origin'] )
+			&& 'Error: ' . Simple_SEO_Redirects::message( 'exists' ) === $sseo_vals[7]->stderr && 'Error: Nothing to change: give --from, --to or --code.' === $sseo_vals[8]->stderr && 'Error: ' . Simple_SEO_Redirects::message( 'missing' ) === $sseo_vals[9]->stderr,
+		array_map( static fn( $out ) => is_object( $out ) ? array( $out->stdout, $out->stderr ) : $out, $sseo_vals )
+	);
+	$sseo_vals = array(
+		sseo_cli( array( 'simple-seo', 'redirects', 'list' ), array( 'format' => 'json' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'list' ), array( 'format' => 'json', 'search' => ' BLOG ' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'list' ), array( 'format' => 'count' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'list' ), array( 'format' => 'json', 'fields' => 'id,from,created' ) ),
+	);
+	$sseo_list = json_decode( $sseo_vals[0]->stdout, true );
+	sseo_check(
+		'wp simple-seo redirects list: every redirect, the newest first, From and To by those names; a search; how many; the fields asked for',
+		0 === $sseo_vals[0]->return_code && '' === $sseo_vals[0]->stderr && array( $sseo_blog, $sseo_gone, $sseo_old ) === array_column( (array) $sseo_list, 'id' )
+			&& array( 'id' => $sseo_blog, 'from' => '/cli-blog/*', 'to' => '/blog/*', 'code' => 308, 'origin' => 'manual', 'hits' => 0, 'last_hit' => '' ) === $sseo_list[0]
+			&& array( $sseo_blog ) === array_column( (array) json_decode( $sseo_vals[1]->stdout, true ), 'id' ) && '3' === $sseo_vals[2]->stdout
+			&& array( 'id' => $sseo_blog, 'from' => '/cli-blog/*', 'created' => Simple_SEO_Redirects::row( $sseo_blog )['created'] ) === ( json_decode( $sseo_vals[3]->stdout, true )[0] ?? null ),
+		array( $sseo_list, $sseo_vals[1]->stdout, $sseo_vals[2]->stdout, $sseo_vals[3]->stdout )
+	);
+	$sseo_vals = array(
+		sseo_cli( array( 'simple-seo', 'redirects', 'check', '/CLI-Older/?a=1' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'check', '/cli-gone/' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'check', '/cli-blog/2020/post/' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'check', '/cli-nothing/' ) ),
+	);
+	sseo_check(
+		'wp simple-seo redirects check: the code, where it sends and by which redirect; a page gone; the rest of a path; none: exits with 1',
+		'/CLI-Older/?a=1: 302 to ' . $sseo_site . '/cli-back/?a=1, by redirect ' . $sseo_old . ' from /cli-older.' === $sseo_vals[0]->stdout && 0 === $sseo_vals[0]->return_code
+			&& '/cli-gone/: 410, by redirect ' . $sseo_gone . ' from /cli-gone.' === $sseo_vals[1]->stdout && '/cli-blog/2020/post/: 308 to ' . $sseo_site . '/blog/2020/post/, by redirect ' . $sseo_blog . ' from /cli-blog/*.' === $sseo_vals[2]->stdout
+			&& 'No redirect answers /cli-nothing/.' === $sseo_vals[3]->stdout && 1 === $sseo_vals[3]->return_code,
+		array_map( static fn( $out ) => array( $out->stdout, $out->return_code ), $sseo_vals )
+	);
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => false, 'moved' => true ) );
+	$sseo_vals = array(
+		sseo_cli( array( 'simple-seo', 'redirects', 'add', '/cli-off/', '/x/' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'list' ), array( 'format' => 'count' ) ),
+		sseo_cli( array( 'simple-seo', 'redirects', 'check', '/cli-off/' ) ),
+	);
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => true, 'moved' => true ) );
+	add_filter( 'simple_seo_theme_redirects', '__return_true' );
+	$sseo_vals[] = sseo_cli( array( 'simple-seo', 'redirects', 'update', (string) $sseo_rid( '/cli-off' ) ), array( 'to' => '/y/' ) );
+	remove_filter( 'simple_seo_theme_redirects', '__return_true' );
+	$sseo_off = 'Warning: The redirects are switched off on the Redirects tab of the settings: no rule answers until they are switched on.';
+	sseo_check(
+		'wp simple-seo redirects while the redirects answer nothing: rules are written and read, with a warning that says why (switched off, or the theme has its own)',
+		0 === $sseo_vals[0]->return_code && $sseo_off === $sseo_vals[0]->stderr && str_starts_with( $sseo_vals[0]->stdout, 'Success: Redirect ' ) && '4' === $sseo_vals[1]->stdout && $sseo_off === $sseo_vals[1]->stderr
+			&& str_ends_with( $sseo_vals[2]->stdout, ': 301 to ' . $sseo_site . '/x/, by redirect ' . $sseo_rid( '/cli-off' ) . ' from /cli-off.' ) && $sseo_off === $sseo_vals[2]->stderr
+			&& 0 === $sseo_vals[3]->return_code && 'Warning: Your theme already has its own redirects, so those of Simple SEO cannot be switched on.' === $sseo_vals[3]->stderr && '/y/' === ( Simple_SEO_Redirects::row( $sseo_rid( '/cli-off' ) )['target'] ?? '' ),
+		array_map( static fn( $out ) => array( $out->stdout, $out->stderr ), $sseo_vals )
+	);
+	$sseo_changed = array();
+	$sseo_vals    = array(
+		sseo_cli( array( 'simple-seo', 'redirects', 'delete', (string) $sseo_gone, '999999', (string) $sseo_blog ) ),
+		Simple_SEO_Redirects::row( $sseo_gone ),
+		Simple_SEO_Redirects::row( $sseo_blog ),
+		$sseo_changed,
+		sseo_cli( array( 'simple-seo', 'redirects', 'delete', (string) $sseo_old ) ),
+	);
+	sseo_check(
+		'wp simple-seo redirects delete: those there are go, announced; one that is not, a warning and an error with how many went',
+		1 === $sseo_vals[0]->return_code && "Warning: There is no redirect 999999.\nError: Redirects deleted: 2 of 3." === $sseo_vals[0]->stderr && null === $sseo_vals[1] && null === $sseo_vals[2] && array( array( '/cli-gone' ), array( '/cli-blog/*' ) ) === $sseo_vals[3]
+			&& 0 === $sseo_vals[4]->return_code && 'Success: Redirects deleted: 1.' === $sseo_vals[4]->stdout && null === Simple_SEO_Redirects::row( $sseo_old ),
+		array( $sseo_vals[0]->stderr, $sseo_vals[3], $sseo_vals[4]->stdout )
+	);
+
+	// Abilities.
+	$sseo_db->query( "TRUNCATE {$sseo_rtable}" );
+	$sseo_ab   = static fn( string $name, $input = null ) => wp_get_ability( $name )->execute( $input );
+	$sseo_code = static fn( $value ): string => is_wp_error( $value ) ? $value->get_error_code() : 'no error';
+	$sseo_vals = array(
+		$sseo_ab( 'simple-seo/save-redirect', array( 'from' => '/AB-Old/', 'to' => '/ab-new/' ) ),
+		$sseo_ab( 'simple-seo/save-redirect', array( 'from' => '/ab-gone/', 'code' => 451 ) ),
+		$sseo_ab( 'simple-seo/save-redirect', array( 'from' => '/ab-blog/*', 'to' => '/blog/*', 'code' => 307 ) ),
+	);
+	$sseo_old  = (int) ( $sseo_vals[0]['redirect']['id'] ?? 0 );
+	$sseo_gone = (int) ( $sseo_vals[1]['redirect']['id'] ?? 0 );
+	$sseo_blog = (int) ( $sseo_vals[2]['redirect']['id'] ?? 0 );
+	sseo_check(
+		'save-redirect: a new one, 301 unless told, the redirect as saved (From and To by those names) and whether the redirects answer now',
+		array(
+			'redirect' => Simple_SEO_Redirects::item( (array) Simple_SEO_Redirects::row( $sseo_old ) ),
+			'active'   => true,
+			'note'     => '',
+		) === $sseo_vals[0] && array( 'id', 'from', 'to', 'code', 'origin', 'hits', 'last_hit', 'created' ) === array_keys( $sseo_vals[0]['redirect'] ) && '/ab-old' === $sseo_vals[0]['redirect']['from'] && '/ab-new/' === $sseo_vals[0]['redirect']['to'] && 301 === $sseo_vals[0]['redirect']['code']
+			&& 451 === ( $sseo_vals[1]['redirect']['code'] ?? 0 ) && '' === ( $sseo_vals[1]['redirect']['to'] ?? null ) && '/blog/*' === ( $sseo_vals[2]['redirect']['to'] ?? '' ) && 307 === ( $sseo_vals[2]['redirect']['code'] ?? 0 ),
+		$sseo_vals
+	);
+	$sseo_vals = array(
+		$sseo_ab( 'simple-seo/save-redirect', array( 'id' => $sseo_old, 'to' => '/ab-newer/' ) ),
+		$sseo_ab( 'simple-seo/save-redirect', array( 'id' => $sseo_old, 'from' => '/ab-gone/' ) ),
+		$sseo_ab( 'simple-seo/save-redirect', array( 'from' => '/ab-old/', 'to' => '/x/' ) ),
+		$sseo_ab( 'simple-seo/save-redirect', array( 'from' => '/', 'to' => '/x/' ) ),
+		$sseo_ab( 'simple-seo/save-redirect', array( 'id' => 999999, 'to' => '/x/' ) ),
+		$sseo_ab( 'simple-seo/save-redirect', array( 'from' => '/ab-x/', 'to' => '/x/', 'code' => 200 ) ),
+		$sseo_ab( 'simple-seo/save-redirect', array() ),
+		$sseo_ab( 'simple-seo/save-redirect', array( 'from' => '/ab-x/', 'to' => '/x/', 'what' => 1 ) ),
+	);
+	$sseo_kept = $sseo_ab( 'simple-seo/save-redirect', array( 'id' => $sseo_blog, 'from' => '/AB-Blog/*' ) );
+	sseo_check(
+		'save-redirect by an ID: what is given takes the place of what it had, the rest (To, the code) stays; refused, with why: an address that has one, the home page, no such redirect; an answer not offered, nothing given or something unknown',
+		'/ab-newer/' === ( $sseo_vals[0]['redirect']['to'] ?? '' ) && '/ab-old' === ( $sseo_vals[0]['redirect']['from'] ?? '' ) && 301 === ( $sseo_vals[0]['redirect']['code'] ?? 0 )
+			&& array( 'no error', 'simple_seo_redirect_exists', 'simple_seo_redirect_exists', 'simple_seo_redirect_source', 'simple_seo_redirect_missing', 'ability_invalid_input', 'ability_invalid_input', 'ability_invalid_input' ) === array_map( $sseo_code, $sseo_vals )
+			&& Simple_SEO_Redirects::message( 'exists' ) === $sseo_vals[1]->get_error_message() && 3 === (int) $sseo_db->get_var( "SELECT COUNT(*) FROM {$sseo_rtable}" )
+			&& array( '/ab-blog/*', '/blog/*', 307 ) === array( $sseo_kept['redirect']['from'] ?? '', $sseo_kept['redirect']['to'] ?? '', $sseo_kept['redirect']['code'] ?? 0 ),
+		array( array_map( $sseo_code, $sseo_vals ), $sseo_kept )
+	);
+	$sseo_vals = array(
+		$sseo_ab( 'simple-seo/redirects', array() ),
+		$sseo_ab( 'simple-seo/redirects', array( 'per_page' => 2, 'page' => 2 ) ),
+		$sseo_ab( 'simple-seo/redirects', array( 'search' => ' AB-BLOG ', 'address' => '/AB-Blog/2020/post/?x=1' ) ),
+		$sseo_ab( 'simple-seo/redirects', array( 'address' => '/ab-nothing/' ) ),
+		$sseo_ab( 'simple-seo/redirects', array( 'address' => '/ab-gone/' ) ),
+		$sseo_ab( 'simple-seo/redirects', array( 'per_page' => 101 ) ),
+	);
+	sseo_check(
+		'redirects: the newest first, each as save-redirect gives it, paged; whether they answer now; a search; with an address, how it is answered (none: null)',
+		array( 'active', 'note', 'total', 'page', 'pages', 'items' ) === array_keys( $sseo_vals[0] ) && true === $sseo_vals[0]['active'] && '' === $sseo_vals[0]['note'] && 3 === $sseo_vals[0]['total'] && 1 === $sseo_vals[0]['page'] && 1 === $sseo_vals[0]['pages']
+			&& array( $sseo_blog, $sseo_gone, $sseo_old ) === array_column( $sseo_vals[0]['items'], 'id' ) && Simple_SEO_Redirects::item( (array) Simple_SEO_Redirects::row( $sseo_old ) ) === $sseo_vals[0]['items'][2]
+			&& 3 === $sseo_vals[1]['total'] && 2 === $sseo_vals[1]['page'] && 2 === $sseo_vals[1]['pages'] && array( $sseo_old ) === array_column( $sseo_vals[1]['items'], 'id' )
+			&& array( $sseo_blog ) === array_column( $sseo_vals[2]['items'], 'id' ) && array( 'id' => $sseo_blog, 'code' => 307, 'location' => $sseo_site . '/blog/2020/post/?x=1' ) === $sseo_vals[2]['answer']
+			&& array_key_exists( 'answer', $sseo_vals[3] ) && null === $sseo_vals[3]['answer'] && array( 'id' => $sseo_gone, 'code' => 451, 'location' => '' ) === $sseo_vals[4]['answer'] && 'ability_invalid_input' === $sseo_code( $sseo_vals[5] ),
+		$sseo_vals
+	);
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => false, 'moved' => true ) );
+	$sseo_vals = array( $sseo_ab( 'simple-seo/save-redirect', array( 'from' => '/ab-off/', 'to' => '/x/' ) ), $sseo_ab( 'simple-seo/redirects', array() ) );
+	update_option( Simple_SEO_Redirects::OPTION, array( 'enabled' => true, 'moved' => true ) );
+	add_filter( 'simple_seo_theme_redirects', '__return_true' );
+	$sseo_vals[] = $sseo_ab( 'simple-seo/redirects', array() );
+	remove_filter( 'simple_seo_theme_redirects', '__return_true' );
+	sseo_check(
+		'redirects and save-redirect while the redirects answer nothing: written and read, not active, with why',
+		'/ab-off' === ( $sseo_vals[0]['redirect']['from'] ?? '' ) && false === $sseo_vals[0]['active'] && substr( $sseo_off, 9 ) === $sseo_vals[0]['note'] && false === $sseo_vals[1]['active'] && 4 === $sseo_vals[1]['total']
+			&& false === $sseo_vals[2]['active'] && 'Your theme already has its own redirects, so those of Simple SEO cannot be switched on.' === $sseo_vals[2]['note'],
+		$sseo_vals
+	);
+	$sseo_changed = array();
+	$sseo_vals    = array(
+		Simple_SEO_Redirects::item( (array) Simple_SEO_Redirects::row( $sseo_gone ) ),
+		$sseo_ab( 'simple-seo/delete-redirect', array( 'id' => $sseo_gone ) ),
+		$sseo_ab( 'simple-seo/delete-redirect', array( 'id' => $sseo_gone ) ),
+		$sseo_ab( 'simple-seo/delete-redirect', array() ),
+		$sseo_changed,
+	);
+	sseo_check(
+		'delete-redirect: the redirect deleted, announced; one that is not there, said so; no ID, refused',
+		array( 'deleted' => $sseo_vals[0] ) === $sseo_vals[1] && null === Simple_SEO_Redirects::row( $sseo_gone ) && 'simple_seo_redirect_missing' === $sseo_code( $sseo_vals[2] ) && Simple_SEO_Redirects::message( 'missing' ) === $sseo_vals[2]->get_error_message()
+			&& 'ability_invalid_input' === $sseo_code( $sseo_vals[3] ) && array( array( '/ab-gone' ) ) === $sseo_vals[4],
+		$sseo_vals
+	);
+	wp_set_current_user( $sseo_u['editor'] );
+	$sseo_vals = array(
+		$sseo_ab( 'simple-seo/redirects', array() ),
+		$sseo_ab( 'simple-seo/save-redirect', array( 'from' => '/ab-editor/', 'to' => '/x/' ) ),
+		$sseo_ab( 'simple-seo/delete-redirect', array( 'id' => $sseo_old ) ),
+	);
+	wp_set_current_user( $sseo_u['administrator'] );
+	sseo_check(
+		'the abilities of redirects: not for whoever does not manage the settings',
+		array( 'ability_invalid_permissions', 'ability_invalid_permissions', 'ability_invalid_permissions' ) === array_map( $sseo_code, $sseo_vals ) && null === Simple_SEO_Redirects::find( '/ab-editor/' ) && null !== Simple_SEO_Redirects::row( $sseo_old ),
+		array_map( $sseo_code, $sseo_vals )
 	);
 
 	remove_filter( 'x_redirect_by', $sseo_catch, 1 );

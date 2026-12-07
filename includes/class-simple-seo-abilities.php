@@ -5,8 +5,8 @@
  * tools. Without such a client they only sit in the core registry. The plugin depends on none.
  *
  * The abilities are thin: they run what the editor, the bulk editing, the analysis, the Search
- * Console page, IndexNow and WP-CLI run, with the rights of the person behind the MCP key or
- * connection — the same rights as on the screens.
+ * Console page, IndexNow, the page of redirects and WP-CLI run, with the rights of the person behind
+ * the MCP key or connection — the same rights as on the screens.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -32,7 +32,7 @@ final class Simple_SEO_Abilities {
 			self::CATEGORY,
 			array(
 				'label'       => 'Simple SEO',
-				'description' => __( 'The SEO of the site: the SEO fields of posts and terms, the analysis of posts, the settings, Google Search Console and IndexNow.', 'simple-seo' ),
+				'description' => __( 'The SEO of the site: the SEO fields of posts and terms, the analysis of posts, the settings, Google Search Console, IndexNow and the redirects.', 'simple-seo' ),
 			)
 		);
 	}
@@ -250,6 +250,88 @@ final class Simple_SEO_Abilities {
 				'execute_callback'    => array( self::class, 'indexnow_submit' ),
 				'permission_callback' => array( self::class, 'can_manage' ),
 				'meta'                => $meta( false, false, false ),
+			),
+			'simple-seo/redirects'       => array(
+				'label'               => __( 'List redirects', 'simple-seo' ),
+				'description'         => __( 'The redirects of Simple SEO, the newest first. Each has its ID; from, an address of this site from the slash after its domain, in lower case (one that ends in /* stands for everything under that path); to, where it sends (a to that ends in * gets what follows the /* of from; empty for a page gone); code, 301, 302, 307 or 308 for a redirect, 410 or 451 for a page gone; origin, manual, or moved when a published post, page or term whose address changed left it; hits and last_hit, how often it answered and when last; created. Times are in UTC. A redirect answers only an address that opens nothing on the site (404). Also whether the redirects answer now (active) and why not (note). With address, also how the redirects answer that address (answer: the ID of the redirect, the code and where it sends; null for none). Paged; search looks in from and to. Read-only.', 'simple-seo' ),
+				'input_schema'        => $schema(
+					array(
+						'search'   => array(
+							'type'        => 'string',
+							'description' => __( 'Words that from or to has.', 'simple-seo' ),
+						),
+						'address'  => array(
+							'type'        => 'string',
+							'description' => __( 'An address of this site, a path such as /old-blog/post/ or a whole address: how the redirects answer it.', 'simple-seo' ),
+						),
+						'page'     => array(
+							'type'        => 'integer',
+							'minimum'     => 1,
+							'default'     => 1,
+							'description' => __( 'Page of the list, from 1.', 'simple-seo' ),
+						),
+						'per_page' => array(
+							'type'        => 'integer',
+							'minimum'     => 1,
+							'maximum'     => self::PER_PAGE_MAX,
+							'default'     => self::PER_PAGE,
+							/* translators: 1: default number, 2: the largest. */
+							'description' => sprintf( __( 'How many on a page: %1$d by default, %2$d at most.', 'simple-seo' ), self::PER_PAGE, self::PER_PAGE_MAX ),
+						),
+					)
+				),
+				'execute_callback'    => array( self::class, 'redirects' ),
+				'permission_callback' => array( self::class, 'can_manage' ),
+				'meta'                => $meta( true, false, true ),
+			),
+			'simple-seo/save-redirect'   => array(
+				'label'               => __( 'Add or change a redirect', 'simple-seo' ),
+				'description'         => __( 'Adds a redirect, or with id changes one: what is given takes the place of what it had. from: an address of this site other than its home page, such as /old-page/, or a path with everything under it, such as /old-blog/*; it is kept in lower case, without the slash at the end and without the arguments of trackers. to: a path of this site, such as /new-page/, or an http(s) address; a * at its end, after a from that ends in /*, gets what follows that path. code: 301 (the default of a new one), 302, 307 or 308 to send the address to to; 410 or 451 for a page gone, with no to. Refused: an address that has a redirect already (change that one), an address sent back to itself. Afterwards the redirects that sent to from send where it sends (no chains), and one from to back to from is deleted (no loops). A redirect answers only an address that opens nothing on the site (404), and only while the redirects are switched on: the answer says whether they answer now (active) and why not (note). Returns the redirect as saved.', 'simple-seo' ),
+				'input_schema'        => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'id'   => array(
+							'type'        => 'integer',
+							'minimum'     => 1,
+							'description' => __( 'ID of the redirect to change; without it, a new one.', 'simple-seo' ),
+						),
+						'from' => array(
+							'type'        => 'string',
+							'description' => __( 'The address it answers.', 'simple-seo' ),
+						),
+						'to'   => array(
+							'type'        => 'string',
+							'description' => __( 'Where it sends.', 'simple-seo' ),
+						),
+						'code' => array(
+							'type'        => 'integer',
+							'enum'        => Simple_SEO_Redirects::CODES,
+							'description' => __( 'What the address answers.', 'simple-seo' ),
+						),
+					),
+					'additionalProperties' => false,
+					'minProperties'        => 1,
+				),
+				'execute_callback'    => array( self::class, 'save_redirect' ),
+				'permission_callback' => array( self::class, 'can_manage' ),
+				'meta'                => $meta( false, true, true ),
+			),
+			'simple-seo/delete-redirect' => array(
+				'label'               => __( 'Delete a redirect', 'simple-seo' ),
+				'description'         => __( 'Deletes a redirect by its ID: its address opens what the site has there again, or the page of a 404. Returns the redirect deleted.', 'simple-seo' ),
+				'input_schema'        => $schema(
+					array(
+						'id' => array(
+							'type'        => 'integer',
+							'minimum'     => 1,
+							'description' => __( 'ID of the redirect.', 'simple-seo' ),
+						),
+					),
+					array( 'id' )
+				),
+				'execute_callback'    => array( self::class, 'delete_redirect' ),
+				'permission_callback' => array( self::class, 'can_manage' ),
+				'meta'                => $meta( false, true, true ),
 			),
 		);
 	}
@@ -506,8 +588,64 @@ final class Simple_SEO_Abilities {
 		);
 	}
 
+	/**
+	 * @param array<string, mixed> $input
+	 * @return array<string, mixed>
+	 */
+	public static function redirects( $input = array() ): array {
+		// The schema of the input keeps both within their bounds.
+		$page     = (int) ( $input['page'] ?? 1 );
+		$per_page = (int) ( $input['per_page'] ?? self::PER_PAGE );
+		$found    = Simple_SEO_Redirects::rows( trim( (string) ( $input['search'] ?? '' ) ), $page, $per_page );
+		$list     = self::redirects_state() + array(
+			'total' => $found['total'],
+			'page'  => $page,
+			'pages' => (int) ceil( $found['total'] / $per_page ),
+			'items' => array_map( array( Simple_SEO_Redirects::class, 'item' ), $found['rows'] ),
+		);
+		if ( isset( $input['address'] ) ) {
+			$list['answer'] = Simple_SEO_Redirects::resolve( (string) $input['address'] );
+		}
+
+		return $list;
+	}
+
+	/**
+	 * @param array<string, mixed> $input
+	 * @return array<string, mixed>|WP_Error
+	 */
+	public static function save_redirect( $input = array() ) {
+		$saved = Simple_SEO_Redirects::put( array_intersect_key( (array) $input, array_flip( array( 'from', 'to', 'code' ) ) ), (int) ( $input['id'] ?? 0 ) );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+
+		return array( 'redirect' => Simple_SEO_Redirects::item( (array) Simple_SEO_Redirects::row( $saved ) ) ) + self::redirects_state();
+	}
+
+	/**
+	 * @param array<string, mixed> $input
+	 * @return array<string, mixed>|WP_Error
+	 */
+	public static function delete_redirect( $input = array() ) {
+		$row = Simple_SEO_Redirects::row( (int) ( $input['id'] ?? 0 ) );
+		if ( null === $row || ! Simple_SEO_Redirects::delete( $row['id'] ) ) {
+			return new WP_Error( 'simple_seo_redirect_missing', Simple_SEO_Redirects::message( 'missing' ) );
+		}
+
+		return array( 'deleted' => Simple_SEO_Redirects::item( $row ) );
+	}
+
 	// ----------------------------------------------------------------------------------------
 	// Helpers.
+
+	/** @return array{active: bool, note: string} Whether the redirects answer now, and why not. */
+	private static function redirects_state(): array {
+		return array(
+			'active' => Simple_SEO_Redirects::active(),
+			'note'   => Simple_SEO_Redirects::idle(),
+		);
+	}
 
 	/**
 	 * A post or term with its fields the user may edit and what its page shows, worked out in its

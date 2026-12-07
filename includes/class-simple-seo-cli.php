@@ -2,8 +2,8 @@
 /**
  * WP-CLI commands: wp simple-seo. They do what the screens do — the SEO fields of a post or term,
  * the analysis, the import from another SEO plugin and the removal of its data, IndexNow, the
- * settings file — with the same code, for whoever runs the site from a shell. Loaded only under
- * WP-CLI.
+ * settings file, the redirects — with the same code, for whoever runs the site from a shell.
+ * Loaded only under WP-CLI.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -26,6 +26,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  *     # Carry the settings to another site.
  *     $ wp simple-seo settings export settings.json
+ *
+ *     # Send an address that moved to its new place.
+ *     $ wp simple-seo redirects add /old-page/ /new-page/
  */
 final class Simple_SEO_CLI {
 	/** The plugins of the import by their names in a command. */
@@ -39,12 +42,14 @@ final class Simple_SEO_CLI {
 		require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-cli-fields.php';
 		require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-cli-indexnow.php';
 		require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-cli-settings.php';
+		require_once SIMPLE_SEO_DIR . 'includes/class-simple-seo-cli-redirects.php';
 
 		WP_CLI::add_command( 'simple-seo', self::class );
 		WP_CLI::add_command( 'simple-seo post', new Simple_SEO_CLI_Fields( 'post' ) );
 		WP_CLI::add_command( 'simple-seo term', new Simple_SEO_CLI_Fields( 'term' ) );
 		WP_CLI::add_command( 'simple-seo indexnow', Simple_SEO_CLI_IndexNow::class );
 		WP_CLI::add_command( 'simple-seo settings', Simple_SEO_CLI_Settings::class );
+		WP_CLI::add_command( 'simple-seo redirects', Simple_SEO_CLI_Redirects::class );
 	}
 
 	/**
