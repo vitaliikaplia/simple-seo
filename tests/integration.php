@@ -17114,6 +17114,19 @@ MD === $sseo_val,
 		array( Simple_SEO_Llms::TEXT, Simple_SEO_Special::OPTION ) === array_column( $sseo_vals, 'option_name' ) && in_array( $sseo_vals[0]['autoload'], array( 'no', 'off' ), true ) && in_array( $sseo_vals[1]['autoload'], array( 'yes', 'on' ), true ),
 		$sseo_vals
 	);
+
+	// A row not kept per language is updated where it is: it keeps the autoload it has.
+	$sseo_tr_autoload = static fn( string $name ): string => (string) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( "SELECT autoload FROM {$GLOBALS['wpdb']->options} WHERE option_name = %s", $name ) );
+	$sseo_tr_titles   = Simple_SEO_Settings::get( Simple_SEO_Titles::OPTION );
+	$sseo_tr_was      = $sseo_tr_autoload( Simple_SEO_Titles::OPTION );
+	$sseo_tr_sep      = array_values( array_diff( Simple_SEO_Titles::SEPARATORS, array( $sseo_tr_titles['separator'] ) ) )[0];
+	$sseo_tr_put( Simple_SEO_Titles::OPTION, $sseo_tr_titles );
+	wp_set_option_autoload_values( array( Simple_SEO_Titles::OPTION => false ) );
+	Simple_SEO_Import_Source::save( Simple_SEO_Titles::OPTION, array_replace( $sseo_tr_titles, array( 'separator' => $sseo_tr_sep ) ) );
+	$sseo_vals = array( Simple_SEO_Import_Source::option( Simple_SEO_Titles::OPTION )['separator'] ?? '', $sseo_tr_autoload( Simple_SEO_Titles::OPTION ) );
+	sseo_check( 'import: a row not kept per language is updated in place, with the autoload it has', array( $sseo_tr_sep, 'off' ) === $sseo_vals, $sseo_vals );
+	$sseo_tr_put( Simple_SEO_Titles::OPTION, $sseo_tr_titles );
+	wp_set_option_autoload_values( array( Simple_SEO_Titles::OPTION => ! in_array( $sseo_tr_was, array( 'no', 'off' ), true ) ) );
 	$sseo_tr_after  = array();
 	foreach ( $sseo_tr_before as $sseo_name => $sseo_value ) {
 		if ( Simple_SEO_Settings::sanitize( $sseo_name, $sseo_value ) !== Simple_SEO_Settings::get( $sseo_name ) ) {
@@ -17437,6 +17450,49 @@ MD === $sseo_val,
 		$sseo_vals[] = Simple_SEO_Import_Source::option( Simple_SEO_Breadcrumbs::LABELS )['home'] ?? '';
 		$sseo_vals[] = Simple_SEO_Import_Source::option( Simple_SEO_Breadcrumbs::LABELS . '_' . $sseo_tr_other )['home'] ?? '';
 		sseo_check( "wp-loc: on the settings page in the other language, a row whose new value that language's copy has is written too", array( 'Same', 'Same', 'Other label' ) === $sseo_vals, $sseo_vals );
+
+		// The import from Yoast, Rank Math or AIOSEO saves its rows the same way, past the copy wp-loc
+		// shows there: a row kept per language is written anew, with its autoload; a copy as itself.
+		$sseo_tr_put( Simple_SEO_Breadcrumbs::LABELS, array( 'home' => 'Base label' ) );
+		update_option( Simple_SEO_Breadcrumbs::LABELS . '_' . $sseo_tr_other, $sseo_tr_same );
+		$sseo_tr_llms          = Simple_SEO_Import_Source::option( Simple_SEO_Llms::TEXT );
+		$_COOKIE['admin_lang'] = WP_LOC_Languages::get_language_locale( $sseo_tr_slug );
+		set_current_screen( 'toplevel_page_simple-seo' );
+		$sseo_vals = array( get_option( Simple_SEO_Breadcrumbs::LABELS )['home'] ?? '' );
+		Simple_SEO_Import_Source::save( Simple_SEO_Breadcrumbs::LABELS, $sseo_tr_same );
+		Simple_SEO_Import_Source::save( Simple_SEO_Breadcrumbs::LABELS . '_' . $sseo_tr_other, array_replace( $sseo_tr_same, array( 'home' => 'Copy saved' ) ) );
+		Simple_SEO_Import_Source::save(
+			Simple_SEO_Llms::TEXT,
+			array(
+				'summary' => 'Saved summary',
+				'details' => '',
+			)
+		);
+		$sseo_tr_cookie = $_COOKIE['admin_lang'] ?? '';
+		unset( $_COOKIE['admin_lang'], $GLOBALS['current_screen'] );
+		foreach ( $sseo_tr_filters as $sseo_name => $sseo_value ) {
+			if ( null === $sseo_value ) {
+				unset( $GLOBALS['wp_filter'][ 'option_' . $sseo_name ] );
+			} else {
+				$GLOBALS['wp_filter'][ 'option_' . $sseo_name ] = $sseo_value;
+			}
+		}
+		$sseo_tr_autoload = static fn( string $name ): string => (string) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( "SELECT autoload FROM {$GLOBALS['wpdb']->options} WHERE option_name = %s", $name ) );
+		$sseo_vals[]      = Simple_SEO_Import_Source::option( Simple_SEO_Breadcrumbs::LABELS )['home'] ?? '';
+		$sseo_vals[]      = Simple_SEO_Import_Source::option( Simple_SEO_Breadcrumbs::LABELS . '_' . $sseo_tr_other )['home'] ?? '';
+		$sseo_vals[]      = Simple_SEO_Import_Source::option( Simple_SEO_Llms::TEXT )['summary'] ?? '';
+		$sseo_vals[]      = $sseo_tr_autoload( Simple_SEO_Breadcrumbs::LABELS );
+		$sseo_vals[]      = $sseo_tr_autoload( Simple_SEO_Llms::TEXT );
+		sseo_check(
+			'wp-loc: on the settings page in the other language, the import from another plugin writes a row kept per language as itself, with its autoload',
+			array( 'Same', 'Same', 'Copy saved', 'Saved summary', 'on', 'off' ) === $sseo_vals && WP_LOC_Languages::get_language_locale( $sseo_tr_slug ) === $sseo_tr_cookie,
+			$sseo_vals
+		);
+		if ( null === $sseo_tr_llms ) {
+			delete_option( Simple_SEO_Llms::TEXT );
+		} else {
+			$sseo_tr_put( Simple_SEO_Llms::TEXT, $sseo_tr_llms );
+		}
 
 		// A file whose default language is this site's other one, with a language this site has not.
 		update_option( Simple_SEO_Breadcrumbs::LABELS . '_' . $sseo_tr_other, array( 'home' => 'Kept' ) );

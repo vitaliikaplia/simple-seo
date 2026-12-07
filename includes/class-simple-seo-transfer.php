@@ -376,14 +376,6 @@ final class Simple_SEO_Transfer {
 		$kept  = array_intersect_key( Simple_SEO_Settings::get( $name ), $own );
 		$clean = Simple_SEO_Settings::sanitize( $name, array_replace( Simple_SEO_Settings::defaults( $name ), $row, $kept ) );
 
-		// On the settings page wp-loc gives get_option() the admin language's copy of a row kept per
-		// language: update_option() would skip the row itself where the copy has its new value.
-		$option = Simple_SEO_Settings::registered()[ $name ];
-		if ( $row_name === $name && $option['localized'] ) {
-			delete_option( $name );
-			add_option( $name, $clean, '', $option['autoload'] );
-			return;
-		}
 		Simple_SEO_Import_Source::save( $row_name, $clean );
 	}
 

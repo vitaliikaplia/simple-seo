@@ -3,7 +3,7 @@ Contributors: vitaliikaplia
 Tags: seo
 Requires at least: 7.0
 Requires PHP: 8.1
-Stable tag: 0.64.0
+Stable tag: 0.64.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,6 +19,9 @@ Simple SEO is in early development. It sets the title and the meta description o
 2. Activate Simple SEO on the Plugins screen.
 
 == Changelog ==
+
+= 0.64.1 =
+* With wp-loc, the import from Yoast SEO, Rank Math or All in One SEO, run while the admin is in a language other than the default one, no longer leaves a text of the default language as it was (the special pages, the labels of the breadcrumbs, the names of Schema and of local SEO, llms.txt) when the copy of the admin's language already holds the new value. Such a row is written anew, with the autoload it is registered with, as the import of a settings file writes it.
 
 = 0.64.0 =
 * The redirects from WP-CLI: wp simple-seo redirects list (a search, the fields and the formats of WP-CLI), add <from> [<to>] [--code], update <id> with --from, --to or --code (the rest stays as it was), delete <id>..., and check <address>, which says how the redirects answer an address and by which rule, and exits with 1 when none does.

@@ -649,7 +649,16 @@ abstract class Simple_SEO_Import_Source {
 		$cookie = $_COOKIE['admin_lang'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- set aside and put back unchanged.
 		unset( $_COOKIE['admin_lang'] );
 		try {
-			update_option( $name, $value );
+			// On a screen of Simple SEO wp-loc gives get_option() the admin language's copy of a row
+			// kept per language: update_option() would skip the row itself where that copy has its new
+			// value. Such a row is written anew, with the autoload it is registered with.
+			$option = Simple_SEO_Settings::registered()[ $name ] ?? null;
+			if ( null !== $option && $option['localized'] ) {
+				delete_option( $name );
+				add_option( $name, $value, '', $option['autoload'] );
+			} else {
+				update_option( $name, $value );
+			}
 		} finally {
 			if ( null !== $cookie ) {
 				$_COOKIE['admin_lang'] = $cookie;
