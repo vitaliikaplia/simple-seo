@@ -1386,7 +1386,7 @@ final class Simple_SEO_Keywords {
 		);
 
 		register_rest_route(
-			Simple_SEO_Analysis::NAMESPACE,
+			Simple_SEO_Analysis::REST_NAMESPACE,
 			'/keywords',
 			array(
 				'methods'             => 'POST',
@@ -1406,7 +1406,7 @@ final class Simple_SEO_Keywords {
 			)
 		);
 		register_rest_route(
-			Simple_SEO_Analysis::NAMESPACE,
+			Simple_SEO_Analysis::REST_NAMESPACE,
 			'/keywords/trends',
 			array(
 				'methods'             => 'POST',
@@ -1423,7 +1423,7 @@ final class Simple_SEO_Keywords {
 			)
 		);
 		register_rest_route(
-			Simple_SEO_Analysis::NAMESPACE,
+			Simple_SEO_Analysis::REST_NAMESPACE,
 			'/keywords/topics',
 			array(
 				'methods'             => 'POST',
@@ -1440,7 +1440,7 @@ final class Simple_SEO_Keywords {
 			)
 		);
 		register_rest_route(
-			Simple_SEO_Analysis::NAMESPACE,
+			Simple_SEO_Analysis::REST_NAMESPACE,
 			'/keywords/outline',
 			array(
 				'methods'             => 'POST',
@@ -1458,7 +1458,7 @@ final class Simple_SEO_Keywords {
 			)
 		);
 		register_rest_route(
-			Simple_SEO_Analysis::NAMESPACE,
+			Simple_SEO_Analysis::REST_NAMESPACE,
 			'/keywords/draft',
 			array(
 				'methods'             => 'POST',
@@ -1596,7 +1596,7 @@ final class Simple_SEO_Keywords {
 
 	/** @return array<string, mixed> What the script needs: the addresses, the nonce and its words. */
 	public static function script_data(): array {
-		$base = rest_url( Simple_SEO_Analysis::NAMESPACE . '/keywords' );
+		$base = rest_url( Simple_SEO_Analysis::REST_NAMESPACE . '/keywords' );
 
 		return array(
 			'url'     => $base,

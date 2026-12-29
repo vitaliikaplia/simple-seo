@@ -294,7 +294,7 @@ final class Simple_SEO_Bulk {
 			'total' => 0,
 		);
 		$data   = array(
-			'url'     => rest_url( Simple_SEO_Analysis::NAMESPACE . '/fields' ),
+			'url'     => rest_url( Simple_SEO_Analysis::REST_NAMESPACE . '/fields' ),
 			'nonce'   => wp_create_nonce( 'wp_rest' ),
 			'saving'  => __( 'Saving…', 'simple-seo' ),
 			/* translators: %s: number of posts or terms. */
@@ -309,7 +309,7 @@ final class Simple_SEO_Bulk {
 		if ( $ai ) {
 			// The empty alt texts written by the AI, one image after another (Simple_SEO_AI).
 			$data['ai'] = array(
-				'url'     => rest_url( Simple_SEO_Analysis::NAMESPACE . '/ai/alt' ),
+				'url'     => rest_url( Simple_SEO_Analysis::REST_NAMESPACE . '/ai/alt' ),
 				/* translators: 1: number of the image, 2: of how many. */
 				'working' => __( 'The AI writes %1$s of %2$s…', 'simple-seo' ),
 				/* translators: %s: number of alt texts. */
@@ -442,7 +442,7 @@ final class Simple_SEO_Bulk {
 
 	public static function register_route(): void {
 		register_rest_route(
-			Simple_SEO_Analysis::NAMESPACE,
+			Simple_SEO_Analysis::REST_NAMESPACE,
 			'/fields',
 			array(
 				'methods'             => 'POST',

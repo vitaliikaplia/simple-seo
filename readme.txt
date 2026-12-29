@@ -3,7 +3,7 @@ Contributors: vitaliikaplia
 Tags: seo
 Requires at least: 7.0
 Requires PHP: 8.1
-Stable tag: 0.64.1
+Stable tag: 0.64.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,6 +19,9 @@ Simple SEO is in early development. It sets the title and the meta description o
 2. Activate Simple SEO on the Plugins screen.
 
 == Changelog ==
+
+= 0.64.2 =
+* On PHP 8.6 the plugin no longer writes "Declaring class constant called 'namespace' is deprecated" to the log on every request: the constant Simple_SEO_Analysis::NAMESPACE is now Simple_SEO_Analysis::REST_NAMESPACE. The addresses of the REST API (simple-seo/v1) stay the same.
 
 = 0.64.1 =
 * With wp-loc, the import from Yoast SEO, Rank Math or All in One SEO, run while the admin is in a language other than the default one, no longer leaves a text of the default language as it was (the special pages, the labels of the breadcrumbs, the names of Schema and of local SEO, llms.txt) when the copy of the admin's language already holds the new value. Such a row is written anew, with the autoload it is registered with, as the import of a settings file writes it.

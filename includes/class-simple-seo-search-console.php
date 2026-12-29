@@ -1086,7 +1086,7 @@ final class Simple_SEO_Search_Console {
 
 	public static function register_route(): void {
 		register_rest_route(
-			Simple_SEO_Analysis::NAMESPACE,
+			Simple_SEO_Analysis::REST_NAMESPACE,
 			'/search-console/post/(?P<id>\d+)',
 			array(
 				'methods'             => 'GET',
@@ -1122,7 +1122,7 @@ final class Simple_SEO_Search_Console {
 		}
 
 		$data = array(
-			'url'    => rest_url( Simple_SEO_Analysis::NAMESPACE . '/search-console/post/' . (int) $post->ID ),
+			'url'    => rest_url( Simple_SEO_Analysis::REST_NAMESPACE . '/search-console/post/' . (int) $post->ID ),
 			'nonce'  => wp_create_nonce( 'wp_rest' ),
 			'failed' => __( 'The data of Search Console cannot be loaded now.', 'simple-seo' ),
 		);

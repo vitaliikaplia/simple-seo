@@ -4184,9 +4184,12 @@ try {
 	$sseo_html = sseo_capture( static fn() => Simple_SEO_Editor::render_meta_box( get_post( $sseo['posts']['sc_faq'] ) ) );
 	update_post_meta( $sseo['posts']['sc_faq'], Simple_SEO_Fields::meta_key( 'schema_custom' ), wp_slash( '{"@type": oops}' ) );
 	$sseo_html_bad = sseo_capture( static fn() => Simple_SEO_Editor::render_meta_box( get_post( $sseo['posts']['sc_faq'] ) ) );
+	// As PHP says it: since 8.6 with the place, "Syntax error near location 1:11".
+	json_decode( '{"@type": oops}' );
+	$sseo_json_error = json_last_error_msg();
 	wp_set_current_user( 0 );
 	delete_post_meta( $sseo['posts']['sc_faq'], Simple_SEO_Fields::meta_key( 'schema_custom' ) );
-	sseo_check( 'the editor: a code box with the JSON as typed, the types of its nodes, or what is wrong', str_contains( $sseo_html, '<textarea id="simple-seo-field-schema_custom" name="simple_seo[schema_custom]" rows="8" class="large-text code" spellcheck="false">[{&quot;@type&quot;:&quot;Event&quot;}' ) && str_contains( $sseo_html, 'Now: nodes of the graph: Event; Product, Thing' ) && str_contains( $sseo_html_bad, 'Now: Not valid JSON: Syntax error.' ), $sseo_html_bad );
+	sseo_check( 'the editor: a code box with the JSON as typed, the types of its nodes, or what is wrong', str_contains( $sseo_html, '<textarea id="simple-seo-field-schema_custom" name="simple_seo[schema_custom]" rows="8" class="large-text code" spellcheck="false">[{&quot;@type&quot;:&quot;Event&quot;}' ) && str_contains( $sseo_html, 'Now: nodes of the graph: Event; Product, Thing' ) && str_starts_with( $sseo_json_error, 'Syntax error' ) && str_contains( $sseo_html_bad, 'Now: Not valid JSON: ' . $sseo_json_error . '.' ), $sseo_html_bad );
 
 	// The YouTube videos of a post.
 	sseo_check( 'videos: off by default; the background job and the check after saving are hooked', ! Simple_SEO_Videos::enabled() && 10 === has_action( Simple_SEO_Videos::EVENT, array( Simple_SEO_Videos::class, 'fetch' ) ) && 10 === has_action( 'wp_after_insert_post', array( Simple_SEO_Videos::class, 'saved' ) ) );
@@ -13069,6 +13072,12 @@ MD === $sseo_val,
 			$sseo_sg_lang[ $sseo_code ] = $sseo_sg_post( 'Sglang ' . $sseo_code, 'sgolive grove' );
 			do_action( 'wpml_set_element_language_details', array( 'element_id' => $sseo_sg_lang[ $sseo_code ], 'element_type' => 'post_post', 'trid' => null, 'language_code' => $sseo_code, 'source_language_code' => null ) );
 		}
+		// wp-loc 1.13.3 and later gives a post made in code a language at once; those from before wp-loc have none.
+		$sseo_no_lang = static function ( int $id ): void {
+			WP_LOC::instance()->db->delete_element( $id, 'post_post' );
+		};
+		$sseo_no_lang( $sseo_sg['a'] );
+		do_action( 'wpml_set_element_language_details', array( 'element_id' => $sseo_sg['x'], 'element_type' => 'post_post', 'trid' => null, 'language_code' => $sseo_codes[0], 'source_language_code' => null ) );
 		Simple_SEO_Suggestions::flush();
 		$sseo_vals = array();
 		foreach ( $sseo_codes as $sseo_code ) {
@@ -13077,6 +13086,7 @@ MD === $sseo_val,
 			$sseo_vals[ $sseo_code ] = array_column( Simple_SEO_Suggestions::for_post( get_post( $sseo_writer ), $sseo_sg_text( 'Sgolive grove.' ) ), 'id' );
 		}
 		$sseo_writer = $sseo_sg_post( 'Sgwriter without' );
+		$sseo_no_lang( $sseo_writer );
 		$sseo_sorted = $sseo_sg_lang;
 		ksort( $sseo_sorted );
 		$sseo_vals[] = array_column( Simple_SEO_Suggestions::for_post( get_post( $sseo_writer ), $sseo_sg_text( 'Sgolive grove.' ) ), 'id' );
@@ -14894,7 +14904,7 @@ MD === $sseo_val,
 
 	// REST.
 	$sseo_kw_rest = static function ( string $route, array $body ): WP_REST_Response {
-		$request = new WP_REST_Request( 'POST', '/' . Simple_SEO_Analysis::NAMESPACE . $route );
+		$request = new WP_REST_Request( 'POST', '/' . Simple_SEO_Analysis::REST_NAMESPACE . $route );
 		$request->set_header( 'Content-Type', 'application/json' );
 		$request->set_body( (string) wp_json_encode( $body ) );
 
@@ -14902,7 +14912,7 @@ MD === $sseo_val,
 	};
 	$sseo_vals    = array();
 	foreach ( array( '/keywords', '/keywords/topics', '/keywords/outline', '/keywords/draft' ) as $sseo_name ) {
-		$sseo_vals[ $sseo_name ] = isset( rest_get_server()->get_routes()[ '/' . Simple_SEO_Analysis::NAMESPACE . $sseo_name ] );
+		$sseo_vals[ $sseo_name ] = isset( rest_get_server()->get_routes()[ '/' . Simple_SEO_Analysis::REST_NAMESPACE . $sseo_name ] );
 	}
 	$sseo_val                  = $sseo_kw_rest(
 		'/keywords',

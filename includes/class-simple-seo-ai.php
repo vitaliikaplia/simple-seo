@@ -225,7 +225,7 @@ final class Simple_SEO_AI {
 
 	public static function register_route(): void {
 		register_rest_route(
-			Simple_SEO_Analysis::NAMESPACE,
+			Simple_SEO_Analysis::REST_NAMESPACE,
 			'/ai',
 			array(
 				'methods'             => 'POST',
@@ -255,7 +255,7 @@ final class Simple_SEO_AI {
 			)
 		);
 		register_rest_route(
-			Simple_SEO_Analysis::NAMESPACE,
+			Simple_SEO_Analysis::REST_NAMESPACE,
 			'/ai/alt',
 			array(
 				'methods'             => 'POST',
@@ -597,7 +597,7 @@ final class Simple_SEO_AI {
 		}
 
 		$data = array(
-			'url'     => rest_url( Simple_SEO_Analysis::NAMESPACE . '/ai/alt' ),
+			'url'     => rest_url( Simple_SEO_Analysis::REST_NAMESPACE . '/ai/alt' ),
 			'nonce'   => wp_create_nonce( 'wp_rest' ),
 			'id'      => (int) $post->ID,
 			'working' => __( 'Writing…', 'simple-seo' ),
@@ -872,7 +872,7 @@ final class Simple_SEO_AI {
 		}
 
 		$data = array(
-			'url'     => rest_url( Simple_SEO_Analysis::NAMESPACE . '/ai' ),
+			'url'     => rest_url( Simple_SEO_Analysis::REST_NAMESPACE . '/ai' ),
 			'nonce'   => wp_create_nonce( 'wp_rest' ),
 			'object'  => $object_type,
 			'id'      => $object instanceof WP_Term ? (int) $object->term_id : (int) $object->ID,

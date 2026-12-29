@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Simple_SEO_Analysis {
-	public const NAMESPACE = 'simple-seo/v1';
+	public const REST_NAMESPACE = 'simple-seo/v1';
 
 	/** Additional keyphrases checked; lines after these are ignored. */
 	public const MORE = 4;
@@ -63,7 +63,7 @@ final class Simple_SEO_Analysis {
 
 	public static function register_route(): void {
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/analysis/(?P<id>\d+)',
 			array(
 				'methods'             => 'POST',
@@ -229,7 +229,7 @@ final class Simple_SEO_Analysis {
 		Simple_SEO_Scores::remember( $post, $result );
 
 		$data = array(
-			'url'         => rest_url( self::NAMESPACE . '/analysis/' . (int) $post->ID ),
+			'url'         => rest_url( self::REST_NAMESPACE . '/analysis/' . (int) $post->ID ),
 			'nonce'       => wp_create_nonce( 'wp_rest' ),
 			/* translators: %s: score out of 100. */
 			'score'       => __( 'SEO score: %s of 100', 'simple-seo' ),
