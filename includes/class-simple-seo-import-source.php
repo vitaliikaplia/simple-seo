@@ -265,7 +265,7 @@ abstract class Simple_SEO_Import_Source {
 	 *
 	 * @param bool|null             $show_current null when the plugin does not say.
 	 * @param bool|null             $show_blog    null when the plugin does not say.
-	 * @param array<string, string> $taxonomies   Post type => taxonomy.
+	 * @param array<string, string> $taxonomies   Post type => taxonomy, '' for a trail without one; a type left out keeps the default.
 	 * @param array<string, mixed>  $report
 	 */
 	protected static function breadcrumbs( string $separator, ?bool $show_current, ?bool $show_blog, array $taxonomies, array &$report ): void {
@@ -275,7 +275,8 @@ abstract class Simple_SEO_Import_Source {
 			'separator'    => $before['separator'],
 			'show_current' => $before['show_current'] ? '1' : '0',
 			'show_blog'    => $before['show_blog'] ? '1' : '0',
-			'taxonomies'   => $before['taxonomies'],
+			// A default taxonomy chosen on the tab is not in the row, so the choice of all types is one.
+			'taxonomies'   => array_key_exists( 'taxonomies', $row ) ? $before['taxonomies'] : $taxonomies,
 		);
 
 		$separator = self::scalar( html_entity_decode( $separator, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
@@ -287,12 +288,6 @@ abstract class Simple_SEO_Import_Source {
 		}
 		if ( null !== $show_blog && ! array_key_exists( 'show_blog', $row ) ) {
 			$input['show_blog'] = $show_blog ? '1' : '0';
-		}
-		foreach ( Simple_SEO_Fields::post_types() as $type ) {
-			$taxonomy = self::scalar( $taxonomies[ $type ] ?? '' );
-			if ( '' !== $taxonomy && ! isset( $before['taxonomies'][ $type ] ) ) {
-				$input['taxonomies'][ $type ] = $taxonomy;
-			}
 		}
 
 		// A taxonomy the type does not have and Simple SEO's default one are not kept, nor counted.

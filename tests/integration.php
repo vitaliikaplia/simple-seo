@@ -8735,6 +8735,32 @@ MD === $sseo_val,
 	Simple_SEO_Yoast_Import::settings( $sseo_yi_again );
 	sseo_check( "without a breadcrumb separator of Simple SEO's own: Yoast's, its HTML entity decoded", '»' === get_option( Simple_SEO_Breadcrumbs::OPTION )['separator'] && array( 'breadcrumbs' => 3 ) === $sseo_yi_again['settings'], $sseo_yi_again );
 
+	// A trail without a taxonomy: Yoast's 0, as a number or a text, and a type it has not saved.
+	$sseo_yi_saved = get_option( 'wpseo_titles' );
+	$sseo_vals     = array();
+	foreach ( array( 'number' => 0, 'text' => '0', 'empty' => '', 'not saved' => null ) as $sseo_name => $sseo_val ) {
+		$sseo_yi_none = array_merge( $sseo_yi_saved, array( 'post_types-post-maintax' => $sseo_val, 'post_types-sseo_yi_book-maintax' => 'sseo_yi_room' ) );
+		if ( null === $sseo_val ) {
+			unset( $sseo_yi_none['post_types-post-maintax'] );
+		}
+		update_option( 'wpseo_titles', $sseo_yi_none );
+		delete_option( Simple_SEO_Breadcrumbs::OPTION );
+		Simple_SEO_Settings::flush();
+		$sseo_yi_again = array();
+		Simple_SEO_Yoast_Import::settings( $sseo_yi_again );
+		$sseo_vals[ $sseo_name ] = array( get_option( Simple_SEO_Breadcrumbs::OPTION )['taxonomies']['post'] ?? null, Simple_SEO_Breadcrumbs::taxonomy_for( 'post' ), Simple_SEO_Breadcrumbs::taxonomy_for( 'sseo_yi_book' ), array_key_exists( 'page', get_option( Simple_SEO_Breadcrumbs::OPTION )['taxonomies'] ) );
+	}
+	sseo_check( 'breadcrumbs: a post type Yoast shows no taxonomy for has none in Simple SEO either, not the default one', array_fill_keys( array_keys( $sseo_vals ), array( '', '', 'sseo_yi_room', false ) ) === $sseo_vals, $sseo_vals );
+
+	// The taxonomies saved on the tab are Simple SEO's own, the default one (not in the row) too.
+	update_option( Simple_SEO_Breadcrumbs::OPTION, array( 'taxonomies' => array( 'sseo_yi_book' => '' ) ) );
+	Simple_SEO_Settings::flush();
+	$sseo_yi_again = array();
+	Simple_SEO_Yoast_Import::settings( $sseo_yi_again );
+	$sseo_val = array( Simple_SEO_Breadcrumbs::taxonomy_for( 'post' ), Simple_SEO_Breadcrumbs::taxonomy_for( 'sseo_yi_book' ), get_option( Simple_SEO_Breadcrumbs::OPTION )['separator'] );
+	sseo_check( "breadcrumbs: the taxonomies chosen on the tab stay, the default one too; the rest of the row is Yoast's", array( 'category', '', '»' ) === $sseo_val, $sseo_val );
+	update_option( 'wpseo_titles', $sseo_yi_saved );
+
 	// Schema: whom the site represents, its names, logo and profiles.
 	$sseo_yi_saved = array( get_option( 'wpseo_titles' ), get_option( 'wpseo_social' ) );
 	update_option( 'wpseo_titles', array_merge( $sseo_yi_saved[0], array( 'company_or_person' => 'company', 'company_name' => 'Yoast Acme', 'company_alternate_name' => 'YA', 'company_logo_id' => $sseo_og, 'company_logo' => 'https://elsewhere.test/logo.png', 'website_name' => get_option( 'blogname' ), 'alternate_website_name' => 'Acme Site', 'person_logo_id' => $sseo_default ) ) );
@@ -9456,11 +9482,13 @@ MD === $sseo_val,
 	Simple_SEO_Rank_Math_Import::settings( $sseo_rm_again );
 	sseo_check( 'run again: nothing more to take', ! isset( $sseo_rm_again['settings'] ), $sseo_rm_again );
 	delete_option( Simple_SEO_Breadcrumbs::OPTION );
-	update_option( 'rank-math-options-titles', array_merge( get_option( 'rank-math-options-titles' ), array( 'title_separator' => 'custom' ) ) );
+	update_option( 'rank-math-options-titles', array_diff_key( array_merge( get_option( 'rank-math-options-titles' ), array( 'title_separator' => 'custom' ) ), array( 'pt_post_primary_taxonomy' => true ) ) );
 	delete_option( Simple_SEO_Titles::OPTION );
 	$sseo_rm_again = array();
 	Simple_SEO_Rank_Math_Import::settings( $sseo_rm_again );
 	sseo_check( "Rank Math's breadcrumb separator, its HTML entity decoded; a separator Simple SEO does not have is not taken", '»' === get_option( Simple_SEO_Breadcrumbs::OPTION )['separator'] && 4 === $sseo_rm_again['settings']['breadcrumbs'] && ! isset( $sseo_rm_again['settings']['separator'] ) && Simple_SEO_Titles::DEFAULT_SEPARATOR === get_option( Simple_SEO_Titles::OPTION )['separator'], $sseo_rm_again );
+
+	sseo_check( 'breadcrumbs: a post type Rank Math names no taxonomy for keeps the default one', array( 'category', 'sseo_rm_room' ) === array( Simple_SEO_Breadcrumbs::taxonomy_for( 'post' ), Simple_SEO_Breadcrumbs::taxonomy_for( 'sseo_rm_book' ) ), get_option( Simple_SEO_Breadcrumbs::OPTION ) );
 
 	// Schema: Rank Math's knowledge graph.
 	$sseo_rm_saved = get_option( 'rank-math-options-titles' );

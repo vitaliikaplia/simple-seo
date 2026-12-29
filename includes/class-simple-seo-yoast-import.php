@@ -282,12 +282,13 @@ final class Simple_SEO_Yoast_Import extends Simple_SEO_Import_Source {
 
 	/** @param array<string, mixed> $titles */
 	private static function take_breadcrumbs( array $titles, array &$report ): void {
+		// Yoast's 0, also its default for a type it has not saved, is a trail without a taxonomy.
 		$taxonomies = array();
 		foreach ( Simple_SEO_Fields::post_types() as $type ) {
-			$taxonomies[ $type ] = self::scalar( $titles[ 'post_types-' . $type . '-maintax' ] ?? '' );
+			$taxonomy            = self::scalar( $titles[ 'post_types-' . $type . '-maintax' ] ?? '' );
+			$taxonomies[ $type ] = '0' === $taxonomy ? '' : $taxonomy;
 		}
 
-		// Yoast's 0 is "none chosen"; the sanitizer drops it, as a taxonomy the type does not have.
 		self::breadcrumbs(
 			self::scalar( $titles['breadcrumbs-sep'] ?? '' ),
 			null,

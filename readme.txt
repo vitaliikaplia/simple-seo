@@ -3,7 +3,7 @@ Contributors: vitaliikaplia
 Tags: seo
 Requires at least: 7.0
 Requires PHP: 8.1
-Stable tag: 0.64.2
+Stable tag: 0.64.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,6 +19,10 @@ Simple SEO is in early development. It sets the title and the meta description o
 2. Activate Simple SEO on the Plugins screen.
 
 == Changelog ==
+
+= 0.64.3 =
+* The import from Yoast SEO keeps breadcrumbs without a taxonomy as they were: where Yoast had none chosen for a post type ("Home / Blog / Post"), Simple SEO no longer adds the category.
+* An import run again leaves the taxonomies saved on the Breadcrumbs tab as they are, the default ones too.
 
 = 0.64.2 =
 * On PHP 8.6 the plugin no longer writes "Declaring class constant called 'namespace' is deprecated" to the log on every request: the constant Simple_SEO_Analysis::NAMESPACE is now Simple_SEO_Analysis::REST_NAMESPACE. The addresses of the REST API (simple-seo/v1) stay the same.

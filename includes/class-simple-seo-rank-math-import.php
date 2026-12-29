@@ -266,7 +266,10 @@ final class Simple_SEO_Rank_Math_Import extends Simple_SEO_Import_Source {
 	private static function take_breadcrumbs( array $general, array $titles, array &$report ): void {
 		$taxonomies = array();
 		foreach ( Simple_SEO_Fields::post_types() as $type ) {
-			$taxonomies[ $type ] = self::scalar( $titles[ 'pt_' . $type . '_primary_taxonomy' ] ?? '' );
+			$taxonomy = self::scalar( $titles[ 'pt_' . $type . '_primary_taxonomy' ] ?? '' );
+			if ( '' !== $taxonomy ) {
+				$taxonomies[ $type ] = $taxonomy;
+			}
 		}
 		$switch = static fn( string $key ): ?bool => array_key_exists( $key, $general ) ? self::on( $general[ $key ] ) : null;
 		$hide   = $switch( 'breadcrumbs_remove_post_title' );
